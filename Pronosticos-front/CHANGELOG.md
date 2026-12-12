@@ -2,6 +2,11 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Detalles visuales
+- Móvil: el selector de orden ocupa la fila y su flecha queda pegada al borde (el ancho inline la dejaba separada).
+- Móvil: en la lista de partidos el escudo va arriba y el nombre en hasta dos líneas; los nombres largos ya no se cortan.
+- Tamaño mínimo de texto de 12 px en toda la app (etiquetas, pills y rótulos que estaban en 10–11 px).
+
 ## [Sin publicar] - Cuenta (bloque 4)
 - La sesión guardada se valida al abrir la app: si el token venció o el servidor lo rechaza, se cierra y aparece un aviso con «Iniciar sesión». También se cierra sola al vencer con la app abierta.
 - El perfil trata un 401 como sesión caducada (aviso y vuelta al inicio) en vez de mostrar «Token inválido o expirado».

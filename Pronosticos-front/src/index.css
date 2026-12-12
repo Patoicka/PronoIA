@@ -88,7 +88,7 @@
   --text-meta-leading: 1.4;
   --text-meta-weight: 500;
 
-  --text-label-size: 0.6875rem;     /* 11 — mínimo para pills / labels */
+  --text-label-size: 0.75rem;       /* 12 — mínimo legible para pills / labels */
 
   --font-sans: 'Outfit', sans-serif;
   --font-brand: 'Syne', 'Outfit', sans-serif;
@@ -584,6 +584,12 @@ select:disabled {
     justify-self: end;
     flex-shrink: 0;
   }
+  /* El ancho va aquí (no inline) para que en móvil el select ocupe la fila y
+     el chevron quede pegado a su borde derecho. */
+  .predictions-round-bar__sort .field-input {
+    width: auto;
+    min-width: 10.5rem;
+  }
   @media (max-width: 639px) {
     .predictions-round-bar {
       grid-template-columns: 1fr;
@@ -677,7 +683,7 @@ select:disabled {
   }
   .round-nav__chip-meta {
     margin-top: 0.2rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.25;
     color: var(--text-muted);
@@ -964,7 +970,7 @@ select:disabled {
   .auth-label {
     display: block;
     margin-bottom: 0.4rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1044,7 +1050,7 @@ select:disabled {
   }
 
   .methodology-kicker {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -1230,7 +1236,7 @@ select:disabled {
 
   .methodology-demo__vs {
     font-family: var(--font-mono-family);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--text-muted);
@@ -1270,7 +1276,7 @@ select:disabled {
 
   .methodology-demo__label {
     margin-top: 0.4rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted);
   }

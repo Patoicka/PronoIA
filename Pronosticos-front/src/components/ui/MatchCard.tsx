@@ -43,7 +43,7 @@ const ProbCell: React.FC<{ label: string; value: number; active: boolean }> = ({
     <p
       className="mt-1 font-semibold leading-none"
       style={{
-        fontSize: '0.6875rem',
+        fontSize: '0.75rem',
         color: active ? 'var(--accent)' : 'var(--text-muted)',
       }}
     >
@@ -127,7 +127,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           </div>
           <span
             className="text-mono font-bold flex-shrink-0"
-            style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', letterSpacing: '0.06em' }}
+            style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.06em' }}
           >
             VS
           </span>
@@ -147,7 +147,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           <div className="min-w-0 flex-1">
             <p
               className="uppercase font-semibold tracking-wide mb-1 text-right"
-              style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
+              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
             >
               Nuestra predicción
             </p>
@@ -191,11 +191,12 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2">
-          <div className="flex items-center justify-end gap-2 min-w-0" style={{ flex: '1 1 0' }}>
+        {/* Escudo arriba y nombre en hasta 2 líneas: los nombres largos no se cortan */}
+        <div className="flex items-start justify-center gap-2">
+          <div className="flex flex-col items-center gap-1.5 min-w-0" style={{ flex: '1 1 0' }}>
             <TeamCrest src={match.homeLogo} name={match.home} size={30} rounded="lg" />
             <span
-              className="font-semibold truncate text-right leading-snug"
+              className="font-semibold text-center leading-snug line-clamp-2 break-words max-w-full"
               style={{ color: 'var(--text)', fontSize: '0.875rem' }}
               title={match.home}
             >
@@ -203,15 +204,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({
             </span>
           </div>
           <span
-            className="text-mono font-bold flex-shrink-0"
-            style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', letterSpacing: '0.05em' }}
+            className="text-mono font-bold flex-shrink-0 self-center"
+            style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.05em' }}
           >
             VS
           </span>
-          <div className="flex items-center justify-start gap-2 min-w-0" style={{ flex: '1 1 0' }}>
+          <div className="flex flex-col items-center gap-1.5 min-w-0" style={{ flex: '1 1 0' }}>
             <TeamCrest src={match.awayLogo} name={match.away} size={30} rounded="lg" />
             <span
-              className="font-semibold truncate text-left leading-snug"
+              className="font-semibold text-center leading-snug line-clamp-2 break-words max-w-full"
               style={{ color: 'var(--text)', fontSize: '0.875rem' }}
               title={match.away}
             >
@@ -224,7 +225,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           <div>
             <p
               className="uppercase font-semibold tracking-wide mb-1.5 text-center"
-              style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
+              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
             >
               Nuestra predicción
             </p>

@@ -268,7 +268,7 @@ const ProfileField: React.FC<{
   disabled?: boolean;
 }> = ({ icon, label, type, value, onChange, required, disabled }) => (
   <div>
-    <label className="block text-[11px] font-bold mb-1 uppercase tracking-wide" style={{ color: 'var(--text-dim)' }}>
+    <label className="block text-xs font-bold mb-1 uppercase tracking-wide" style={{ color: 'var(--text-dim)' }}>
       {label}
     </label>
     <div className="relative">

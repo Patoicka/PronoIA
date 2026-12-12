@@ -176,8 +176,6 @@ export const Predictions: React.FC = () => {
                 className="field-input select-input !pl-8 !pr-8"
                 style={{
                   height: '2.5rem',
-                  width: 'auto',
-                  minWidth: '10.5rem',
                   fontSize: '0.8125rem',
                   fontWeight: 600,
                   color: 'var(--text-muted)',

@@ -220,7 +220,7 @@ export const Dashboard: React.FC = () => {
           <div style={{ maxWidth: '46rem' }}>
             <p
               className="uppercase tracking-[0.2em] font-medium mb-2"
-              style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}
+              style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}
             >
               Predicciones de fútbol
             </p>
@@ -674,7 +674,7 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
           <div className="flex-1 min-w-0">
             <p
               className="uppercase font-bold tracking-wider mb-2.5"
-              style={{ fontSize: '0.6875rem', color: 'var(--text-dim)' }}
+              style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}
             >
               Nuestra predicción
             </p>

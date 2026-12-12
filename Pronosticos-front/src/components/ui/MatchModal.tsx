@@ -294,7 +294,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                 <div className="min-w-0">
                   <p
                     className="text-meta text-mono uppercase tracking-wider truncate"
-                    style={{ color: 'var(--text-muted)', fontSize: '0.6875rem' }}
+                    style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}
                   >
                     {match.league}
                     {stageBit}
@@ -338,7 +338,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                   <span
                     className="text-mono font-bold px-2 py-0.5 rounded-full"
                     style={{
-                      fontSize: '0.625rem',
+                      fontSize: '0.75rem',
                       background: 'var(--success-bg)',
                       color: 'var(--success)',
                       border: '1px solid rgba(16,185,129,0.3)',
@@ -371,7 +371,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                 <div className="min-w-0">
                   <p
                     className="uppercase font-semibold tracking-wide"
-                    style={{ fontSize: '0.625rem', color: 'var(--accent)', letterSpacing: '0.05em' }}
+                    style={{ fontSize: '0.75rem', color: 'var(--accent)', letterSpacing: '0.05em' }}
                   >
                     Pronóstico del modelo
                   </p>
@@ -462,7 +462,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                       <p
                         className="font-semibold uppercase truncate mb-1"
                         style={{
-                          fontSize: '0.6875rem',
+                          fontSize: '0.75rem',
                           color: active ? 'var(--accent)' : 'var(--text-muted)',
                         }}
                       >
