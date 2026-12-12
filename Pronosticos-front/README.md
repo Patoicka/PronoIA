@@ -1,73 +1,15 @@
-# React + TypeScript + Vite
+# Frontend Kronos
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React, TypeScript y Vite. Ejecuta `npm ci`, `npm run dev`, `npm run build` y
+`npm run lint` desde esta carpeta.
 
-Currently, two official plugins are available:
+`VITE_API_URL` configura el backend; su valor local por defecto es
+`http://127.0.0.1:8002`. Copia `.env.example` a `.env.local` para cambiarlo.
+La URL y el manejo JSON están en `src/lib/api.ts`; `src/lib/matchesApi.ts`
+centraliza la consulta y adaptación de partidos.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Los tipos de partido y respuesta del backend viven en `src/types/match.ts`;
+`src/lib/mapApiMatch.ts` adapta esa respuesta a la interfaz. El catálogo y los
+IDs de ligas viven en `src/data/leagues.ts`. `src/data/mockData.ts` se usa solo
+en tablas y fichas de equipo de demostración; esas vistas deben conectarse a
+datos reales antes de presentarlas como clasificaciones actuales.

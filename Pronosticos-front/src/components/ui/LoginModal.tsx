@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { X, Mail, Lock, User, Phone, Calendar, Eye, EyeOff } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import { DEFAULT_COUNTRY_CODE, dialForCountry } from '../../data/countryDialCodes';
 import { DialCodeSelect } from './DialCodeSelect';
+import { apiUrl } from '../../lib/api';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -11,7 +12,6 @@ interface LoginModalProps {
   startInRegister?: boolean;
 }
 
-const API_ROOT = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8002').replace(/\/$/, '');
 
 const emptyLogin = { correo: '', password: '' };
 const emptyRegister = {
@@ -38,7 +38,10 @@ function formatApiError(detail: unknown): string {
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export const LoginModal: React.FC<LoginModalProps> = ({
+export const LoginModal: React.FC<LoginModalProps> = (props) =>
+  props.isOpen ? <OpenLoginModal {...props} key={String(props.startInRegister)} /> : null;
+
+const OpenLoginModal: React.FC<LoginModalProps> = ({
   isOpen,
   onClose,
   startInRegister = false,
@@ -50,7 +53,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const scrollYRef = useRef(0);
 
-  const [isRegister, setIsRegister] = useState(false);
+  const [isRegister, setIsRegister] = useState(startInRegister);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showLoginPass, setShowLoginPass] = useState(false);
@@ -61,9 +64,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [registerForm, setRegisterForm] = useState(emptyRegister);
 
   const loadingRef = useRef(loading);
-  loadingRef.current = loading;
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    loadingRef.current = loading;
+    onCloseRef.current = onClose;
+  }, [loading, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,15 +81,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     document.body.style.left = '0';
     document.body.style.right = '0';
     document.body.style.width = '100%';
-
-    setIsRegister(startInRegister);
-    setError(null);
-    setLoginForm(emptyLogin);
-    setRegisterForm(emptyRegister);
-    setShowLoginPass(false);
-    setShowRegPass(false);
-    setShowRegPass2(false);
-    setLoading(false);
 
     const t = window.setTimeout(() => {
       // Preferir el primer campo; si no, el botón cerrar
@@ -184,7 +180,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           }
         : { correo: loginForm.correo, password: loginForm.password };
 
-      const res = await fetch(`${API_ROOT}${endpoint}`, {
+      const res = await fetch(apiUrl(endpoint), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

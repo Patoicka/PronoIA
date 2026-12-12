@@ -2,6 +2,13 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Organización para mantenimiento
+- Tipos de partido, catálogo de ligas, logos y cliente API separados de los datos de demostración.
+- Retirados partidos y métricas demo sin consumidores, incluida la pantalla de estadísticas no enrutada.
+- Pantallas de ligas y equipos identificadas como demostración.
+- Corregidos los errores de lint de modales, contexto de autenticación y selección de jornadas.
+- Eliminadas dependencias frontend sin importaciones en el proyecto.
+
 ## [V2.1] - Predicciones conectadas a backend limpio
 ### Agregado (Added)
 - **Base URL configurable**: `Predictions.tsx` usa `VITE_API_URL` si existe; por defecto apunta a `http://127.0.0.1:8001` para evitar el puerto `8000` contaminado por procesos viejos.

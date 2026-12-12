@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { leaguesList, standings, getTeamLogo } from '../data/mockData';
+import { leaguesList } from '../data/leagues';
+import { standings } from '../data/mockData';
+import { getTeamLogo } from '../lib/teamLogo';
 import { LeagueTabs } from '../components/ui/LeagueTabs';
 import { TeamModal } from '../components/ui/TeamModal';
 
@@ -15,7 +17,7 @@ export const Leagues: React.FC = () => {
     <section className="stack-dense fade-in">
       <div>
         <h1 className="text-title mb-0.5">Tablas de posiciones</h1>
-        <p className="text-meta">Selecciona una liga para ver la clasificación.</p>
+        <p className="text-meta">Tablas de demostración. Selecciona una liga para explorar el diseño; aún no representan la clasificación actual.</p>
       </div>
 
       <LeagueTabs

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Calendar, Lock, Save, LogOut, ChevronLeft } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { apiUrl } from '../lib/api';
 
-const API_ROOT = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8002').replace(/\/$/, '');
 
 export const Profile: React.FC = () => {
   const { user, token, updateUser, logout } = useAuth();
@@ -39,7 +39,7 @@ export const Profile: React.FC = () => {
     setSaving(true);
     setMsg(null);
     try {
-      const res = await fetch(`${API_ROOT}/api/auth/me`, {
+      const res = await fetch(apiUrl('/api/auth/me'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
@@ -67,7 +67,7 @@ export const Profile: React.FC = () => {
     setSavingPw(true);
     setMsgPw(null);
     try {
-      const res = await fetch(`${API_ROOT}/api/auth/me/password`, {
+      const res = await fetch(apiUrl('/api/auth/me/password'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ current_password: pwForm.current, new_password: pwForm.nueva }),

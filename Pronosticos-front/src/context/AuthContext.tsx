@@ -1,23 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
-
-export interface AuthUser {
-  id: number;
-  nombres: string;
-  apellidos: string;
-  correo: string;
-  telefono?: string | null;
-  fecha_nacimiento?: string | null;
-}
-
-interface AuthContextType {
-  user: AuthUser | null;
-  token: string | null;
-  login: (token: string, user: AuthUser) => void;
-  logout: () => void;
-  updateUser: (user: AuthUser) => void;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
+import React, { useState } from 'react';
+import { AuthContext, type AuthUser } from './authState';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(() => {
@@ -47,10 +29,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be inside AuthProvider');
-  return ctx;
 };

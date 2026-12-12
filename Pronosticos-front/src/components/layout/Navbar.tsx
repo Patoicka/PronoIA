@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, User, LogOut } from 'lucide-react';
 import { LoginModal } from '../ui/LoginModal';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 
 const NAV_LINKS: {
   to: string;
@@ -11,6 +11,7 @@ const NAV_LINKS: {
 }[] = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/predictions', label: 'Predicciones' },
+  { to: '/results', label: 'Resultados' },
   { to: '/metodologia', label: 'Metodología' },
 ];
 

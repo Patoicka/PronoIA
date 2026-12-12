@@ -6,6 +6,7 @@ import { Predictions } from './pages/Predictions';
 import { Methodology } from './pages/Methodology';
 import { Leagues } from './pages/Leagues';
 import { Profile } from './pages/Profile';
+import { Results } from './pages/Results';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="predictions" element={<Predictions />} />
+            <Route path="results" element={<Results />} />
             <Route path="metodologia" element={<Methodology />} />
             <Route path="leagues" element={<Leagues />} />
             <Route path="profile" element={<Profile />} />

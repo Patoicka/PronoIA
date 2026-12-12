@@ -1,4 +1,4 @@
-import type { Match } from '../data/mockData';
+import type { Match } from '../types/match';
 import { humanStageLabel } from './stageLabel';
 
 export type RoundOption = {

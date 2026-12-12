@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, TrendingUp } from 'lucide-react';
-import { getTeamLogo } from '../../data/mockData';
-import type { Match } from '../../data/mockData';
+import { getTeamLogo } from '../../lib/teamLogo';
+import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
 import { LeagueMark } from './LeagueMark';
@@ -116,14 +116,17 @@ function getScrollRoot(): HTMLElement {
   return (document.getElementById('app') as HTMLElement | null) ?? document.documentElement;
 }
 
-export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) => {
+export const MatchModal: React.FC<MatchModalProps> = (props) =>
+  props.isOpen && props.match ? <OpenMatchModal {...props} /> : null;
+
+const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) => {
   const [tab, setTab] = useState<TabId>('1x2');
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const scrollYRef = useRef(0);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,8 +137,6 @@ export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }
 
     scrollRoot.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
-
-    setTab('1x2');
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
@@ -202,12 +203,6 @@ export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }
       desc: 'Over 2.5',
       prob: mm.over25,
       odd: tr?.odd_over25,
-    });
-    addIf(mm.over25 < 55 && mm.over15 >= 70, {
-      label: 'Más de 1.5 goles',
-      desc: 'Over 1.5',
-      prob: mm.over15,
-      odd: tr?.odd_over15,
     });
     addIf(mm.dc1x >= 80, { label: `${match.home} o Empate`, desc: 'DC 1X', prob: mm.dc1x });
     addIf(mm.dcx2 >= 80, { label: `${match.away} o Empate`, desc: 'DC X2', prob: mm.dcx2 });
@@ -429,18 +424,18 @@ export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }
                 <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
                   Resultado (1X2)
                 </h4>
-                {match.oddsRaw && (
-                  <span className="badge-soft">{match.oddsRaw.bookmaker}</span>
-                )}
+                <span className="badge-soft">
+                  {match.featuresSource === 'model_cold_start' ? 'Equipo con pocos datos' : 'Pronóstico publicado'}
+                </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    { key: '1' as const, label: match.home, value: mm.win1, odd: match.oddsRaw?.home },
-                    { key: 'X' as const, label: 'Empate', value: mm.draw, odd: match.oddsRaw?.draw },
-                    { key: '2' as const, label: match.away, value: mm.win2, odd: match.oddsRaw?.away },
+                    { key: '1' as const, label: match.home, value: mm.win1 },
+                    { key: 'X' as const, label: 'Empate', value: mm.draw },
+                    { key: '2' as const, label: match.away, value: mm.win2 },
                   ]
-                ).map(({ key, label, value, odd }) => {
+                ).map(({ key, label, value }) => {
                   const active = topOutcome === key;
                   return (
                     <div
@@ -470,25 +465,15 @@ export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }
                       >
                         {value.toFixed(1)}%
                       </p>
-                      <p
-                        className="text-sm font-semibold text-mono mt-1.5"
-                        style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
-                      >
-                        {odd
-                          ? `x${odd.toFixed(2)}`
-                          : value > 0
-                            ? `x${(100 / value).toFixed(2)}`
-                            : '—'}
-                      </p>
                     </div>
                   );
                 })}
               </div>
-              {!match.oddsRaw && (
+              {match.oddsRaw ? (
                 <p className="text-meta text-center" style={{ color: 'var(--text-muted)' }}>
-                  Cuotas estimadas por modelo · configura ODDS_API_KEY para cuotas reales
+                  Cuotas {match.oddsRaw.bookmaker}: 1 x{match.oddsRaw.home.toFixed(2)} · X x{match.oddsRaw.draw.toFixed(2)} · 2 x{match.oddsRaw.away.toFixed(2)}
                 </p>
-              )}
+              ) : null}
 
               <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
                 Doble oportunidad
@@ -509,7 +494,6 @@ export const MatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }
                 {tr && <span className="badge-soft">Cuotas reales</span>}
               </div>
               <div className="stack-dense" style={{ gap: '0.75rem' }}>
-                <ProbBar label="Más de 1.5 goles" value={mm.over15} odd={tr?.odd_over15} />
                 <ProbBar label="Más de 2.5 goles" value={mm.over25} odd={tr?.odd_over25} />
                 {ext && (
                   <ProbBar label="Más de 3.5 goles" value={ext.goals_over35} odd={tr?.odd_over35} />

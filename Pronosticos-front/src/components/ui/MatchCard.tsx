@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import type { Match } from '../../data/mockData';
+import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
 
@@ -105,7 +105,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
             className="text-mono font-bold leading-none"
             style={{ fontSize: '1rem', color: match.live ? 'var(--success)' : 'var(--text)' }}
           >
-            {match.live ? 'EN VIVO' : time}
+            {match.live ? 'EN CURSO' : time}
           </p>
           {(briefDate || showLeague) && (
             <p className="mt-1 truncate text-meta" style={{ color: 'var(--text-muted)' }}>
@@ -174,7 +174,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
             className="text-mono font-bold"
             style={{ fontSize: '0.9375rem', color: match.live ? 'var(--success)' : 'var(--text)' }}
           >
-            {match.live ? 'EN VIVO' : time}
+            {match.live ? 'EN CURSO' : time}
             {briefDate ? (
               <span className="font-medium ml-2" style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                 {briefDate}

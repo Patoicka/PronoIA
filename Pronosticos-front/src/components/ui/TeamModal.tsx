@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Trophy, Activity } from 'lucide-react';
-import { teamStats, teamPlayers, getTeamLogo } from '../../data/mockData';
+import { teamStats, teamPlayers } from '../../data/mockData';
+import { getTeamLogo } from '../../lib/teamLogo';
 import { TeamCrest } from './TeamCrest';
 
 interface TeamModalProps {
@@ -9,13 +10,15 @@ interface TeamModalProps {
   teamName: string;
 }
 
-export const TeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) => {
+export const TeamModal: React.FC<TeamModalProps> = (props) =>
+  props.isOpen ? <OpenTeamModal {...props} key={props.teamName} /> : null;
+
+const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) => {
   const [activeTab, setActiveTab] = useState<'stats' | 'players'>('stats');
 
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      setActiveTab('stats');
     } else {
       document.body.style.overflow = '';
     }
@@ -46,7 +49,10 @@ export const TeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName 
         >
           <div className="flex items-center gap-3 min-w-0">
             <TeamCrest src={logo} name={teamName} size={48} rounded="lg" />
-            <h3 className="text-title truncate">{teamName}</h3>
+            <div>
+              <h3 className="text-title truncate">{teamName}</h3>
+              <p className="text-meta">Estadísticas de demostración</p>
+            </div>
           </div>
           <button
             type="button"

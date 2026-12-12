@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowRight, Calendar, ChevronDown } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { leaguesList } from '../data/mockData';
-import type { Match } from '../data/mockData';
-import { mapApiMatch } from '../lib/mapApiMatch';
+import { leaguesList } from '../data/leagues';
+import type { Match } from '../types/match';
+import { getLeagueMatches } from '../lib/matchesApi';
 import {
   buildRoundOptions,
   groupMatchesByDate,
@@ -16,7 +16,6 @@ import { MatchModal } from '../components/ui/MatchModal';
 import { MatchRoundNav } from '../components/ui/MatchRoundNav';
 import { PageLoader } from '../components/ui/PageLoader';
 
-const API_ROOT = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8002').replace(/\/$/, '');
 
 const DEFAULT_LEAGUE = 'Premier League';
 
@@ -26,22 +25,12 @@ function resolveLeague(param: string | null): string {
   return leaguesList[0].name;
 }
 
-const LEAGUE_IDS: Record<string, number> = {
-  'La Liga': 140,
-  'Premier League': 39,
-  'Serie A': 135,
-  'Bundesliga': 78,
-  'Ligue 1': 61,
-};
-
 type SortMode = 'date' | 'conf';
 
 export const Predictions: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedLeague, setSelectedLeague] = useState(() =>
-    resolveLeague(searchParams.get('league')),
-  );
+  const selectedLeague = resolveLeague(searchParams.get('league'));
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,42 +39,21 @@ export const Predictions: React.FC = () => {
   const [sortMode, setSortMode] = useState<SortMode>('date');
   const [reloadToken, setReloadToken] = useState(0);
 
-  useEffect(() => {
-    const fromUrl = resolveLeague(searchParams.get('league'));
-    setSelectedLeague((prev) => (prev === fromUrl ? prev : fromUrl));
-  }, [searchParams]);
-
   const selectLeague = (name: string) => {
-    setSelectedLeague(name);
     setRoundKey(null);
     setSearchParams(name === DEFAULT_LEAGUE ? {} : { league: name }, { replace: true });
   };
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
-        const id = LEAGUE_IDS[selectedLeague] ?? 140;
-        const res = await fetch(
-          `${API_ROOT}/api/matches/live?league_id=${id}&days_ahead=90&_=${Date.now()}`,
-          { cache: 'no-store' },
-        );
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(
-            typeof body?.detail === 'string' ? body.detail : `Error ${res.status}`,
-          );
-        }
-        const raw: unknown[] = await res.json();
+        const mapped = await getLeagueMatches(selectedLeague, controller.signal);
         if (!cancelled) {
-          const lid = LEAGUE_IDS[selectedLeague];
-          setMatches(
-            raw
-              .map((m) => mapApiMatch(m, selectedLeague, lid))
-              .filter((m): m is Match => m !== null),
-          );
+          setMatches(mapped);
         }
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : 'Error desconocido';
@@ -101,25 +69,18 @@ export const Predictions: React.FC = () => {
     load();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [selectedLeague, reloadToken]);
 
   const rounds = useMemo(() => buildRoundOptions(matches), [matches]);
 
-  useEffect(() => {
-    if (!rounds.length) {
-      setRoundKey(null);
-      return;
-    }
-    setRoundKey((prev) => {
-      if (prev && rounds.some((r) => r.key === prev)) return prev;
-      return pickDefaultRound(rounds, matches);
-    });
-  }, [rounds, matches]);
+  const effectiveRoundKey = roundKey && rounds.some((r) => r.key === roundKey)
+    ? roundKey : pickDefaultRound(rounds, matches);
 
   const activeRound = useMemo(
-    () => rounds.find((r) => r.key === roundKey) ?? null,
-    [rounds, roundKey],
+    () => rounds.find((r) => r.key === effectiveRoundKey) ?? null,
+    [rounds, effectiveRoundKey],
   );
 
   /** Jornada ancla (actual/próxima con partidos) — solo para etiquetas contextuales. */
@@ -143,8 +104,8 @@ export const Predictions: React.FC = () => {
   };
 
   const goAdjacentRound = (dir: 1 | -1) => {
-    if (!rounds.length || !roundKey) return;
-    const i = rounds.findIndex((r) => r.key === roundKey);
+    if (!rounds.length || !effectiveRoundKey) return;
+    const i = rounds.findIndex((r) => r.key === effectiveRoundKey);
     const next = rounds[i + dir];
     if (next) setRoundKey(next.key);
   };
@@ -186,7 +147,7 @@ export const Predictions: React.FC = () => {
             <div className="predictions-round-bar__center">
               <MatchRoundNav
                 rounds={rounds}
-                selectedKey={roundKey}
+                selectedKey={effectiveRoundKey}
                 onSelect={setRoundKey}
                 anchorKey={anchorRoundKey}
               />
@@ -270,7 +231,7 @@ export const Predictions: React.FC = () => {
                   background: 'var(--surface)',
                 }}
                 onClick={() => goAdjacentRound(-1)}
-                disabled={!rounds.length || rounds.findIndex((r) => r.key === roundKey) <= 0}
+                disabled={!rounds.length || rounds.findIndex((r) => r.key === effectiveRoundKey) <= 0}
               >
                 Jornada anterior
               </button>
@@ -286,7 +247,7 @@ export const Predictions: React.FC = () => {
                 onClick={() => goAdjacentRound(1)}
                 disabled={
                   !rounds.length ||
-                  rounds.findIndex((r) => r.key === roundKey) >= rounds.length - 1
+                  rounds.findIndex((r) => r.key === effectiveRoundKey) >= rounds.length - 1
                 }
               >
                 Jornada siguiente

@@ -1,4 +1,4 @@
-import type { Match, ExtMarkets } from '../data/mockData';
+import type { ApiMatch, Match } from '../types/match';
 
 function isKnownTeam(name: string): boolean {
   if (!name || name === '?') return false;
@@ -8,8 +8,9 @@ function isKnownTeam(name: string): boolean {
   return true;
 }
 
-export function mapApiMatch(m: any, league: string, leagueId?: number): Match | null {
-  const x12 = m.markets?.['1x2'];
+export function mapApiMatch(m: ApiMatch, league: string, leagueId?: number): Match | null {
+  const markets = m.markets;
+  const x12 = markets?.['1x2'];
   if (!x12) return null;
   if (!isKnownTeam(m.home_team) || !isKnownTeam(m.away_team)) return null;
 
@@ -19,7 +20,7 @@ export function mapApiMatch(m: any, league: string, leagueId?: number): Match | 
   const top = Math.max(h, d, a);
   const pick = top === d ? 'X' : top === h ? '1' : '2';
   const status = m.status as string | undefined;
-  const isLive = !!status && !['NS', 'TBD', 'PST'].includes(status);
+  const isLive = status === 'LIVE' || status === 'HT';
 
   return {
     home: m.home_team,
@@ -32,7 +33,7 @@ export function mapApiMatch(m: any, league: string, leagueId?: number): Match | 
     stage: m.stage || undefined,
     stageLabel: m.stage_label || undefined,
     analysis: m.analysis || undefined,
-    extMarkets:     m.ext_markets as ExtMarkets | undefined,
+    extMarkets:     m.ext_markets ?? undefined,
     leagueId,
     oddsRaw:        m.odds_raw ?? undefined,
     totalsRaw:      m.totals_raw ?? undefined,
@@ -41,18 +42,18 @@ export function mapApiMatch(m: any, league: string, leagueId?: number): Match | 
     sortDate: m.date,
     conf: Math.round(top),
     pick,
-    odds: top > 0 ? (100 / top).toFixed(2) : '—',
+    odds: '—',
     league,
     live: isLive,
     multiMarkets: {
       win1: h,
       draw: d,
       win2: a,
-      over15: m.markets.over15 ?? 0,
-      over25: m.markets.over25 ?? 0,
-      btts: m.markets.btts ?? 0,
-      dc1x: m.markets.dc_1x ?? 0,
-      dcx2: m.markets.dc_x2 ?? 0,
+      over15: markets.over15,
+      over25: markets.over25 ?? 0,
+      btts: markets.btts,
+      dc1x: markets.dc_1x ?? 0,
+      dcx2: markets.dc_x2 ?? 0,
     },
   };
 }

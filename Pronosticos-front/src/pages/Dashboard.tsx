@@ -13,28 +13,22 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PageLoader } from '../components/ui/PageLoader';
-import type { Match } from '../data/mockData';
-import { mapApiMatch } from '../lib/mapApiMatch';
+import type { Match } from '../types/match';
+import { getLeagueMatches } from '../lib/matchesApi';
 import {
   formatAccuracy,
   getDashboardStats,
-  useMockDashboardStats,
+  type DashboardStats,
   type DashboardStatsPeriod,
 } from '../lib/dashboardStats';
 import { MatchModal } from '../components/ui/MatchModal';
 import { TeamCrest } from '../components/ui/TeamCrest';
 import { LeagueMark } from '../components/ui/LeagueMark';
+import { leaguesList } from '../data/leagues';
 
-const API_ROOT = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8002').replace(/\/$/, '');
 const HERO_IMG = '/images/hero/portada.jpg';
 
-const DASHBOARD_LEAGUES: { name: string; id: number }[] = [
-  { name: 'Premier League', id: 39 },
-  { name: 'La Liga', id: 140 },
-  { name: 'Serie A', id: 135 },
-  { name: 'Bundesliga', id: 78 },
-  { name: 'Ligue 1', id: 61 },
-];
+const DASHBOARD_LEAGUES = leaguesList.map(({ name }) => name);
 
 type Period = DashboardStatsPeriod;
 
@@ -56,23 +50,6 @@ function formatMatchWhen(iso?: string): string {
   );
 }
 
-async function fetchLeagueMatches(league: { name: string; id: number }): Promise<Match[]> {
-  const res = await fetch(
-    `${API_ROOT}/api/matches/live?league_id=${league.id}&days_ahead=45`,
-    { cache: 'no-store' },
-  );
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(
-      typeof body?.detail === 'string' ? body.detail : `Error ${res.status} · ${league.name}`,
-    );
-  }
-  const raw: unknown[] = await res.json();
-  return raw
-    .map((m) => mapApiMatch(m, league.name, league.id))
-    .filter((m): m is Match => m !== null);
-}
-
 export const Dashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,15 +58,17 @@ export const Dashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [period, setPeriod] = useState<Period>('7d');
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
         const settled = await Promise.allSettled(
-          DASHBOARD_LEAGUES.map((l) => fetchLeagueMatches(l)),
+          DASHBOARD_LEAGUES.map((league) => getLeagueMatches(league, controller.signal)),
         );
         if (cancelled) return;
 
@@ -115,6 +94,7 @@ export const Dashboard: React.FC = () => {
     load();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
@@ -123,8 +103,13 @@ export const Dashboard: React.FC = () => {
     navigate('/metodologia', { replace: true });
   }, [location.hash, navigate]);
 
-  const dashboardStats = useMemo(() => getDashboardStats(period), [period]);
-  const showingDemoStats = useMockDashboardStats();
+  useEffect(() => {
+    let cancelled = false;
+    getDashboardStats(period)
+      .then((stats) => { if (!cancelled) setDashboardStats(stats); })
+      .catch(() => { if (!cancelled) setDashboardStats(null); });
+    return () => { cancelled = true; };
+  }, [period]);
 
   const spotlight = useMemo(() => {
     const pool = allMatches.filter((m) => m.multiMarkets);
@@ -316,12 +301,6 @@ export const Dashboard: React.FC = () => {
             tone="accent"
           />
         </div>
-        {showingDemoStats && (
-          <p className="text-meta mt-3" style={{ color: 'var(--text-dim)' }}>
-            Datos de demostración (solo desarrollo). Se sustituirán por el historial real cuando exista
-            el endpoint.
-          </p>
-        )}
       </div>
 
       {/* —— Partido destacado —— */}
