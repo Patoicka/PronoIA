@@ -25,6 +25,7 @@ try:
 except (OSError, ValueError):
     _evaluation = {}
     MODEL_VERSION = "unknown"
+EVALUATION: dict = _evaluation
 for _name in ["1x2", "over25"]:
     _path = f"data/processed/models/model_{_name}.pkl"
     if os.path.exists(_path):

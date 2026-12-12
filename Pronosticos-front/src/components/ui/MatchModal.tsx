@@ -19,6 +19,13 @@ type TabId = '1x2' | 'goals' | 'team' | 'analysis';
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Explicación breve bajo un encabezado de mercado: sin jerga de apuestas. */
+const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="text-meta" style={{ color: 'var(--text-dim)', marginTop: '-0.5rem', lineHeight: 1.45 }}>
+    {children}
+  </p>
+);
+
 const ProbBar: React.FC<{
   label: string;
   value: number;
@@ -32,7 +39,7 @@ const ProbBar: React.FC<{
       </span>
       <div className="flex items-center gap-2">
         {odd != null && (
-          <span className="badge-soft text-mono">x{odd.toFixed(2)}</span>
+          <span className="badge-soft text-mono" title="Cuota de la casa de apuestas">x{odd.toFixed(2)}</span>
         )}
         <span className="text-sm font-bold text-mono" style={{ color }}>
           {value.toFixed(1)}%
@@ -89,7 +96,7 @@ function pickMeta(match: Match) {
   if (!mm) return null;
   if (match.pick === '1') {
     return {
-      label: match.home,
+      label: `Gana ${match.home}`,
       code: '1',
       prob: mm.win1,
       odd: match.oddsRaw?.home,
@@ -97,7 +104,7 @@ function pickMeta(match: Match) {
   }
   if (match.pick === '2') {
     return {
-      label: match.away,
+      label: `Gana ${match.away}`,
       code: '2',
       prob: mm.win2,
       odd: match.oddsRaw?.away,
@@ -187,13 +194,13 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     };
 
     addIf(mm.win1 >= 60, {
-      label: `Victoria ${match.home}`,
+      label: `Gana ${match.home}`,
       desc: '1',
       prob: mm.win1,
       odd: match.oddsRaw?.home,
     });
     addIf(mm.win2 >= 60, {
-      label: `Victoria ${match.away}`,
+      label: `Gana ${match.away}`,
       desc: '2',
       prob: mm.win2,
       odd: match.oddsRaw?.away,
@@ -251,7 +258,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
       : '';
 
   const tabs: { id: TabId; label: string; show: boolean }[] = [
-    { id: '1x2', label: '1X2', show: !!mm },
+    { id: '1x2', label: 'Resultado', show: !!mm },
     { id: 'goals', label: 'Goles', show: !!mm },
     { id: 'team', label: 'Equipos', show: !!(ext || (match.homePred && match.awayPred)) },
     {
@@ -366,7 +373,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                     className="uppercase font-semibold tracking-wide"
                     style={{ fontSize: '0.625rem', color: 'var(--accent)', letterSpacing: '0.05em' }}
                   >
-                    Pick modelo · {pick.code}
+                    Pronóstico del modelo
                   </p>
                   <p className="text-sm font-semibold truncate leading-snug" style={{ color: 'var(--text)' }}>
                     {pick.label}
@@ -377,8 +384,12 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                     {pick.prob.toFixed(1)}%
                   </p>
                   {pick.odd != null && (
-                    <p className="text-meta text-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      x{pick.odd.toFixed(2)}
+                    <p
+                      className="text-meta text-mono mt-0.5"
+                      style={{ color: 'var(--text-muted)' }}
+                      title="Cuota decimal de la casa de apuestas"
+                    >
+                      cuota {pick.odd.toFixed(2)}
                     </p>
                   )}
                 </div>
@@ -422,12 +433,13 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
             <>
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
-                  Resultado (1X2)
+                  Resultado final
                 </h4>
                 <span className="badge-soft">
                   {match.featuresSource === 'model_cold_start' ? 'Equipo con pocos datos' : 'Pronóstico publicado'}
                 </span>
               </div>
+              <Hint>Probabilidad de que gane el local, haya empate o gane el visitante.</Hint>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -471,13 +483,14 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
               </div>
               {match.oddsRaw ? (
                 <p className="text-meta text-center" style={{ color: 'var(--text-muted)' }}>
-                  Cuotas {match.oddsRaw.bookmaker}: 1 x{match.oddsRaw.home.toFixed(2)} · X x{match.oddsRaw.draw.toFixed(2)} · 2 x{match.oddsRaw.away.toFixed(2)}
+                  Cuotas de {match.oddsRaw.bookmaker}: local {match.oddsRaw.home.toFixed(2)} · empate {match.oddsRaw.draw.toFixed(2)} · visita {match.oddsRaw.away.toFixed(2)}
                 </p>
               ) : null}
 
               <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
-                Doble oportunidad
+                Gana o empata
               </h4>
+              <Hint>El equipo no pierde: cubre dos de los tres resultados posibles.</Hint>
               <div className="stack-dense">
                 <ProbBar label={`${match.home} o Empate`} value={mm.dc1x} color="var(--success)" />
                 <ProbBar label={`${match.away} o Empate`} value={mm.dcx2} color="var(--success)" />
@@ -489,10 +502,11 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
             <>
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
-                  Mercado de goles
+                  Goles en el partido
                 </h4>
-                {tr && <span className="badge-soft">Cuotas reales</span>}
+                {tr && <span className="badge-soft">Con cuotas reales</span>}
               </div>
+              <Hint>«Más de 2.5 goles» significa 3 o más goles entre los dos equipos.</Hint>
               <div className="stack-dense" style={{ gap: '0.75rem' }}>
                 <ProbBar label="Más de 2.5 goles" value={mm.over25} odd={tr?.odd_over25} />
                 {ext && (
@@ -505,6 +519,10 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                   <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
                     Goles por equipo
                   </h4>
+                  <Hint>
+                    +0.5 = marca al menos 1 gol; +1.5 = al menos 2; +2.5 = al menos 3. xG son los
+                    goles esperados según la calidad de sus ocasiones.
+                  </Hint>
                   <div
                     className="overflow-hidden"
                     style={{
@@ -574,7 +592,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                               {row.hp.toFixed(1)}%
                             </span>
                             {row.ho != null && (
-                              <span className="text-meta text-mono ml-1.5">x{row.ho.toFixed(2)}</span>
+                              <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">x{row.ho.toFixed(2)}</span>
                             )}
                           </div>
                           <div className="flex justify-center">
@@ -585,7 +603,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                               {row.ap.toFixed(1)}%
                             </span>
                             {row.ao != null && (
-                              <span className="text-meta text-mono ml-1.5">x{row.ao.toFixed(2)}</span>
+                              <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">x{row.ao.toFixed(2)}</span>
                             )}
                           </div>
                         </div>
@@ -687,7 +705,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
               {suggested.length > 0 && (
                 <>
                   <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
-                    Apuestas sugeridas
+                    Lo más probable según el modelo
                   </h4>
                   <div className="stack-dense">
                     {suggested.map((bet, i) => {
@@ -719,7 +737,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                             </p>
                             <p className="text-meta">
                               {bet.prob.toFixed(1)}%
-                              {bet.odd != null ? ` · x${bet.odd.toFixed(2)}` : ''}
+                              {bet.odd != null ? ` · cuota ${bet.odd.toFixed(2)}` : ''}
                             </p>
                           </div>
                           <span
@@ -736,6 +754,22 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                       );
                     })}
                   </div>
+                  <p
+                    className="text-meta"
+                    role="note"
+                    style={{
+                      color: 'var(--text-muted)',
+                      background: 'var(--surface2)',
+                      border: '1px dashed var(--border)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '0.6rem 0.75rem',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    Son probabilidades estimadas, no garantías: incluso un 80 % falla 1 de cada 5
+                    veces. Si apuestas, hazlo solo si eres mayor de edad y con dinero que puedas
+                    permitirte perder.
+                  </p>
                 </>
               )}
 

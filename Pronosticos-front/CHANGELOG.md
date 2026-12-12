@@ -2,6 +2,13 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Confianza y claridad (bloque 2)
+- Inicio muestra el acierto histórico del modelo (backtest 1X2) junto a la referencia de elegir siempre al local, con enlace a Metodología.
+- «Kronos en números» solo cuenta partidos ya empezados en el periodo (lo corrige el back); textos aclaran qué se mide y cuándo aún no hay partidos terminados.
+- Modal del partido sin jerga: «Resultado», «Pronóstico del modelo», «Gana o empata», cuotas como «cuota 1.85» y explicaciones breves de cada mercado y del xG.
+- «Apuestas sugeridas» pasa a «Lo más probable según el modelo», con aviso de juego responsable.
+- Pie de página global con aviso de que son estimaciones, no consejos de apuesta.
+
 ## [Sin publicar] - Fluidez del flujo de usuario (bloque 1)
 - «Mayor confianza» ordena de verdad: el agrupado por día ya no reordena por hora.
 - El partido abierto vive en la URL (`?match=<id>`): «atrás» cierra el modal y el enlace se puede compartir.

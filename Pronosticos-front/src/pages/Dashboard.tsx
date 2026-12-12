@@ -26,6 +26,7 @@ import { MatchModal } from '../components/ui/MatchModal';
 import { TeamCrest } from '../components/ui/TeamCrest';
 import { LeagueMark } from '../components/ui/LeagueMark';
 import { leaguesList } from '../data/leagues';
+import { getModelBacktest, type ModelBacktest } from '../lib/modelBacktest';
 
 const HERO_IMG = '/images/hero/portada.jpg';
 
@@ -62,6 +63,18 @@ function pickSpotlight(matches: Match[]): Match | null {
   return pool.reduce((best, m) => (pickProb(m) > pickProb(best) ? m : best));
 }
 
+function formatPct(n: number): string {
+  return `${n.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+}
+
+function formatMonthYear(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+}
+
 function formatMatchWhen(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -80,6 +93,13 @@ export const Dashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('7d');
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
+  const [backtest, setBacktest] = useState<ModelBacktest | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getModelBacktest(controller.signal).then(setBacktest).catch(() => setBacktest(null));
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -238,7 +258,7 @@ export const Dashboard: React.FC = () => {
               Kronos en números
             </h2>
             <p className="text-meta mt-0.5">
-              Resultados y rendimiento de nuestras predicciones.
+              Pronósticos publicados antes de partidos ya jugados en este periodo.
             </p>
           </div>
           <div
@@ -297,14 +317,14 @@ export const Dashboard: React.FC = () => {
             icon={<CheckCircle2 size={24} strokeWidth={2} />}
             label="Acertadas"
             value={dashboardStats ? String(dashboardStats.correctPredictions) : '—'}
-            hint="Pronósticos correctos"
+            hint="Acertaron el resultado final"
             tone="success"
           />
           <StatCard
             icon={<XCircle size={24} strokeWidth={2} />}
             label="Fallidas"
             value={dashboardStats ? String(dashboardStats.incorrectPredictions) : '—'}
-            hint="Pronósticos incorrectos"
+            hint="No acertaron el resultado final"
             tone="danger"
           />
           <StatCard
@@ -312,13 +332,17 @@ export const Dashboard: React.FC = () => {
             label="Porcentaje de acierto"
             value={dashboardStats ? formatAccuracy(dashboardStats.accuracyPercentage) : '—'}
             hint={
-              dashboardStats
-                ? `Sobre ${dashboardStats.evaluatedPredictions} predicciones evaluadas`
-                : 'Sin datos'
+              !dashboardStats
+                ? 'Sin datos'
+                : dashboardStats.evaluatedPredictions > 0
+                  ? `Sobre ${dashboardStats.evaluatedPredictions} partidos terminados`
+                  : 'Aún no hay partidos terminados'
             }
             tone="accent"
           />
         </div>
+
+        {backtest && <BacktestNote backtest={backtest} />}
       </div>
 
       {/* —— Partido destacado —— */}
@@ -434,6 +458,47 @@ export const Dashboard: React.FC = () => {
         match={selectedMatch}
       />
     </section>
+  );
+};
+
+const BacktestNote: React.FC<{ backtest: ModelBacktest }> = ({ backtest }) => {
+  const since = formatMonthYear(backtest.from);
+  return (
+    <div
+      className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-5 py-4"
+      style={{
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: '0.875rem',
+      }}
+    >
+      <p
+        className="text-mono font-bold flex-shrink-0"
+        style={{ fontSize: '1.5rem', color: 'var(--accent)', letterSpacing: '-0.02em' }}
+      >
+        {formatPct(backtest.accuracy)}
+      </p>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold" style={{ color: 'var(--text)', fontSize: '0.9375rem' }}>
+          Acierto histórico del resultado final
+        </p>
+        <p className="text-meta mt-0.5" style={{ lineHeight: 1.45 }}>
+          Probado en {backtest.matches.toLocaleString('es')} partidos
+          {since ? ` jugados desde ${since}` : ''} que el modelo no vio al entrenar
+          {backtest.baselineAccuracy != null
+            ? `. Elegir siempre al equipo local acierta un ${formatPct(backtest.baselineAccuracy)}.`
+            : '.'}
+        </p>
+      </div>
+      <NavLink
+        to="/metodologia"
+        className="inline-flex items-center gap-1 text-meta font-semibold focus-ring flex-shrink-0"
+        style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
+      >
+        Cómo lo medimos
+        <ArrowRight size={12} />
+      </NavLink>
+    </div>
   );
 };
 

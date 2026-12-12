@@ -23,6 +23,7 @@ from database import get_db
 from live_matches_service import build_live_matches
 import auth
 import prediction_engine as prediction
+from prediction_stats import PERIODS, backtest_summary, compute_stats
 
 load_dotenv()
 
@@ -163,22 +164,18 @@ def published_results(limit: int = 100, db: Session = Depends(get_db)):
 @app.get("/api/predictions/stats")
 def prediction_stats(period: str = "30d", db: Session = Depends(get_db)):
     """Aciertos reales del pronóstico 1X2 publicado antes del partido."""
-    if period not in {"today", "7d", "30d"}:
+    if period not in PERIODS:
         raise HTTPException(status_code=400, detail="Periodo inválido")
-    now = datetime.now(timezone.utc)
-    start = (now.replace(hour=0, minute=0, second=0, microsecond=0) if period == "today"
-             else now - timedelta(days=7 if period == "7d" else 30))
-    rows = (db.query(models.PublishedPrediction)
-            .filter(models.PublishedPrediction.kickoff_at >= start).all())
-    evaluated = [row for row in rows if row.settled_at is not None]
-    correct = sum(
-        max(row.markets["1x2"], key=row.markets["1x2"].get) ==
-        ("home" if row.final_home_score > row.final_away_score else
-         "away" if row.final_home_score < row.final_away_score else "draw")
-        for row in evaluated
-    )
-    return {"totalPredictions": len(rows), "evaluatedPredictions": len(evaluated),
-            "correctPredictions": correct}
+    return compute_stats(db, period)
+
+
+@app.get("/api/model/backtest")
+def model_backtest():
+    """Acierto 1X2 del modelo en partidos históricos que no usó para entrenar."""
+    summary = backtest_summary(prediction.EVALUATION)
+    if summary is None:
+        raise HTTPException(status_code=404, detail="No hay evaluación del modelo")
+    return summary
 
 
 @app.get("/api/predict/{match_id}")

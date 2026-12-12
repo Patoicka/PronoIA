@@ -49,7 +49,7 @@ const TRANSPARENCY = [
   {
     icon: Crosshair,
     title: 'Evaluación del modelo',
-    desc: 'Kronos permite distinguir entre predicciones pendientes, acertadas y fallidas para revisar su rendimiento.',
+    desc: 'Probamos el modelo en partidos históricos que no usó para entrenar y lo comparamos con elegir siempre al local. Cada pronóstico se publica antes del partido y no se cambia después, así los aciertos que mostramos son reales.',
   },
   {
     icon: AlertTriangle,
