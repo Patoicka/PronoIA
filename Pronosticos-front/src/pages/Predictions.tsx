@@ -3,7 +3,7 @@ import { ArrowRight, Calendar, ChevronDown } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { leaguesList } from '../data/leagues';
 import type { Match } from '../types/match';
-import { getLeagueMatches } from '../lib/matchesApi';
+import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
 import {
   buildRoundOptions,
   groupMatchesByDate,
@@ -32,9 +32,12 @@ export const Predictions: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedLeague = resolveLeague(searchParams.get('league'));
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Resultado de la última descarga; la caché del módulo cubre lo ya visitado.
+  const [fetched, setFetched] = useState<{
+    league: string;
+    matches: Match[];
+    error: string | null;
+  } | null>(null);
   const [roundKey, setRoundKey] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('date');
   const [reloadToken, setReloadToken] = useState(0);
@@ -44,34 +47,39 @@ export const Predictions: React.FC = () => {
     setSearchParams(name === DEFAULT_LEAGUE ? {} : { league: name }, { replace: true });
   };
 
+  // Liga ya visitada: se pinta al instante desde la caché; si está vieja se
+  // refresca en segundo plano sin loader.
+  const cached = peekLeagueMatches(selectedLeague);
+  const current = fetched?.league === selectedLeague ? fetched : null;
+  const matches = useMemo(
+    () => current?.matches ?? cached?.data ?? [],
+    [current, cached?.data],
+  );
+  const error = current?.error ?? null;
+  const loading = !current && !cached;
+  const cachedFresh = cached?.fresh ?? false;
+  const hasCached = cached !== null;
+
   useEffect(() => {
+    if (cachedFresh) return;
     let cancelled = false;
     const controller = new AbortController();
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const mapped = await getLeagueMatches(selectedLeague, controller.signal);
-        if (!cancelled) {
-          setMatches(mapped);
-        }
-      } catch (e: unknown) {
+    getLeagueMatches(selectedLeague, controller.signal)
+      .then((data) => {
+        if (!cancelled) setFetched({ league: selectedLeague, matches: data, error: null });
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
         const msg = e instanceof Error ? e.message : 'Error desconocido';
         console.error('[Predictions] Error al cargar partidos:', msg, e);
-        if (!cancelled) {
-          setMatches([]);
-          setError(msg);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    load();
+        // Con datos en pantalla, un refresco fallido no los borra.
+        if (!hasCached) setFetched({ league: selectedLeague, matches: [], error: msg });
+      });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [selectedLeague, reloadToken]);
+  }, [selectedLeague, reloadToken, cachedFresh, hasCached]);
 
   const { selected: selectedMatch, open: openMatch, close: closeMatch } = useMatchParam(matches);
 
@@ -201,7 +209,10 @@ export const Predictions: React.FC = () => {
               type="button"
               className="btn-primary mt-3"
               style={{ height: '2.25rem', paddingInline: '1rem', fontSize: '0.8125rem' }}
-              onClick={() => setReloadToken((n) => n + 1)}
+              onClick={() => {
+                setFetched(null);
+                setReloadToken((n) => n + 1);
+              }}
             >
               Reintentar
             </button>

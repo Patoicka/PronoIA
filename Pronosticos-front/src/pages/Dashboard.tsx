@@ -15,7 +15,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
 import type { Match } from '../types/match';
-import { getLeagueMatches } from '../lib/matchesApi';
+import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
 import {
   formatAccuracy,
   getDashboardStats,
@@ -63,6 +63,12 @@ function pickSpotlight(matches: Match[]): Match | null {
   return pool.reduce((best, m) => (pickProb(m) > pickProb(best) ? m : best));
 }
 
+/** Partidos de todas las ligas si ya están en caché (al volver a Inicio). */
+function cachedDashboardMatches(): Match[] | null {
+  const cached = DASHBOARD_LEAGUES.map((league) => peekLeagueMatches(league));
+  return cached.every(Boolean) ? cached.flatMap((c) => c!.data) : null;
+}
+
 function formatPct(n: number): string {
   return `${n.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 }
@@ -88,8 +94,8 @@ function formatMatchWhen(iso?: string): string {
 export const Dashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [allMatches, setAllMatches] = useState<Match[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allMatches, setAllMatches] = useState<Match[]>(() => cachedDashboardMatches() ?? []);
+  const [loading, setLoading] = useState(() => cachedDashboardMatches() === null);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('7d');
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
@@ -104,8 +110,9 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
+    const hasCached = cachedDashboardMatches() !== null;
     const load = async () => {
-      setLoading(true);
+      if (!hasCached) setLoading(true);
       setError(null);
       try {
         const settled = await Promise.allSettled(
@@ -119,13 +126,14 @@ export const Dashboard: React.FC = () => {
         });
 
         if (!ok.length) {
+          if (hasCached) return;
           setAllMatches([]);
           setError('No se pudieron cargar las predicciones');
           return;
         }
         setAllMatches(ok);
       } catch (e: unknown) {
-        if (cancelled) return;
+        if (cancelled || hasCached) return;
         setAllMatches([]);
         setError(e instanceof Error ? e.message : 'No se pudo conectar con el servidor');
       } finally {

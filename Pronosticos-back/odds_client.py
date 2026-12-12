@@ -38,6 +38,10 @@ PREFERRED_BOOKMAKERS = [
 
 _odds_cache: dict[str, tuple[float, list]] = {}
 CACHE_TTL = 900  # 15 min
+_MARKET_OPTIONS = ("h2h,totals,btts", "h2h,totals", "h2h")
+# Mercados que The Odds API aceptó por liga: evita repetir la petición rechazada
+# (422) en cada refresco de caché; vive lo que el proceso.
+_supported_markets: dict[str, str] = {}
 
 
 def _norm(s: str) -> str:
@@ -77,7 +81,9 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
         return cached[1]
 
     # Intentar con todos los mercados, luego degradar si alguno no está disponible
-    for markets in ("h2h,totals,btts", "h2h,totals", "h2h"):
+    known = _supported_markets.get(sport_key)
+    options = _MARKET_OPTIONS[_MARKET_OPTIONS.index(known):] if known else _MARKET_OPTIONS
+    for markets in options:
         try:
             resp = requests.get(
                 f"{ODDS_API_BASE}/sports/{sport_key}/odds",
@@ -106,6 +112,7 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
             logger.info("[OddsAPI] %s (markets=%s) — %d partidos · usados: %s · restantes: %s",
                         sport_key, markets, len(data), used, remaining)
             _odds_cache[sport_key] = (time.time(), data)
+            _supported_markets[sport_key] = markets
             return data
         except Exception as exc:
             logger.warning("[OddsAPI] Error al obtener %s: %s", sport_key, exc)
