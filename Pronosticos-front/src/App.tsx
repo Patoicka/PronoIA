@@ -7,6 +7,7 @@ import { Methodology } from './pages/Methodology';
 import { Leagues } from './pages/Leagues';
 import { Profile } from './pages/Profile';
 import { Results } from './pages/Results';
+import { NotFound } from './pages/NotFound';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
             <Route path="metodologia" element={<Methodology />} />
             <Route path="leagues" element={<Leagues />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>

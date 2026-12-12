@@ -7,7 +7,7 @@ interface PageLoaderProps {
   className?: string;
 }
 
-/** Overlay a pantalla completa, centrado, con fondo opaco. */
+/** Indicador de carga en línea, dentro de la sección que espera datos. */
 export const PageLoader: React.FC<PageLoaderProps> = ({
   label = 'Cargando predicciones…',
   className = '',

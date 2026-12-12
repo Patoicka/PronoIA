@@ -417,19 +417,18 @@ select:disabled {
     background: var(--surface);
   }
 
-  /* —— Loader overlay a pantalla completa —— */
+  /* —— Loader en línea: ocupa solo la zona que carga; navbar y pestañas siguen visibles —— */
   .page-loader {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.65rem;
+    min-height: 12rem;
     padding: 1.5rem;
-    background: var(--bg, #0b1220);
-    pointer-events: none;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: var(--surface);
   }
 
   .page-loader__spin {

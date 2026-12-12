@@ -23,6 +23,7 @@ export function mapApiMatch(m: ApiMatch, league: string, leagueId?: number): Mat
   const isLive = status === 'LIVE' || status === 'HT';
 
   return {
+    id: typeof m.match_id === 'number' ? m.match_id : undefined,
     home: m.home_team,
     away: m.away_team,
     homeLogo: m.home_logo || undefined,

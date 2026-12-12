@@ -88,6 +88,8 @@ export interface PlayerStat {
 }
 
 export interface Match {
+  /** match_id del proveedor; identifica el partido en la URL (?match=). */
+  id?: number;
   home: string;
   away: string;
   homeLogo?: string;

@@ -137,23 +137,25 @@ export function pickDefaultRound(rounds: RoundOption[], matches: Match[]): strin
   return rounds[rounds.length - 1]?.key ?? null;
 }
 
+/**
+ * Agrupa por día (días en orden cronológico) conservando, dentro de cada día,
+ * el orden recibido: así «Mayor confianza» no se pierde al agrupar.
+ */
 export function groupMatchesByDate(matches: Match[]): { key: string; label: string; items: Match[] }[] {
-  const sorted = [...matches].sort((a, b) => (a.sortDate ?? '').localeCompare(b.sortDate ?? ''));
-  const order: string[] = [];
   const map = new Map<string, Match[]>();
+  const firstTime = new Map<string, number>();
 
-  for (const m of sorted) {
+  for (const m of matches) {
     const d = m.sortDate ? new Date(m.sortDate) : null;
-    const key =
-      d && !Number.isNaN(d.getTime())
-        ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-        : 'unknown';
-    if (!map.has(key)) {
-      map.set(key, []);
-      order.push(key);
-    }
+    const valid = d && !Number.isNaN(d.getTime());
+    const key = valid ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : 'unknown';
+    if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(m);
+    const t = valid ? d.getTime() : Number.POSITIVE_INFINITY;
+    firstTime.set(key, Math.min(firstTime.get(key) ?? t, t));
   }
+
+  const order = [...map.keys()].sort((a, b) => firstTime.get(a)! - firstTime.get(b)!);
 
   return order.map((key) => {
     const items = map.get(key)!;

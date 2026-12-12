@@ -15,6 +15,7 @@ import { MatchCard } from '../components/ui/MatchCard';
 import { MatchModal } from '../components/ui/MatchModal';
 import { MatchRoundNav } from '../components/ui/MatchRoundNav';
 import { PageLoader } from '../components/ui/PageLoader';
+import { useMatchParam } from '../lib/useMatchParam';
 
 
 const DEFAULT_LEAGUE = 'Premier League';
@@ -31,7 +32,6 @@ export const Predictions: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedLeague = resolveLeague(searchParams.get('league'));
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +72,8 @@ export const Predictions: React.FC = () => {
       controller.abort();
     };
   }, [selectedLeague, reloadToken]);
+
+  const { selected: selectedMatch, open: openMatch, close: closeMatch } = useMatchParam(matches);
 
   const rounds = useMemo(() => buildRoundOptions(matches), [matches]);
 
@@ -282,7 +284,7 @@ export const Predictions: React.FC = () => {
                     match={m}
                     index={i}
                     hideDateInMeta
-                    onClick={() => setSelectedMatch(m)}
+                    onClick={() => openMatch(m)}
                   />
                 ))}
               </div>
@@ -292,7 +294,7 @@ export const Predictions: React.FC = () => {
 
       <MatchModal
         isOpen={!!selectedMatch}
-        onClose={() => setSelectedMatch(null)}
+        onClose={closeMatch}
         match={selectedMatch}
       />
     </section>

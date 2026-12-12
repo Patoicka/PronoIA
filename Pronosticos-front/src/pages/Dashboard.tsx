@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PageLoader } from '../components/ui/PageLoader';
+import { useMatchParam } from '../lib/useMatchParam';
 import type { Match } from '../types/match';
 import { getLeagueMatches } from '../lib/matchesApi';
 import {
@@ -40,6 +41,27 @@ function pickProb(m: Match): number {
   return mm.draw;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SPOTLIGHT_WINDOW_DAYS = 7;
+
+/**
+ * Partido destacado: el de mayor confianza entre los que aún no empiezan en los
+ * próximos 7 días, sin equipos con pocos datos (cold start). Si la ventana está
+ * vacía (parón de ligas), usa los 10 partidos más cercanos.
+ */
+function pickSpotlight(matches: Match[]): Match | null {
+  const now = Date.now();
+  const upcoming = matches
+    .filter((m) => m.multiMarkets && m.featuresSource !== 'model_cold_start' && m.sortDate)
+    .map((m) => ({ m, t: new Date(m.sortDate!).getTime() }))
+    .filter(({ t }) => Number.isFinite(t) && t >= now)
+    .sort((a, b) => a.t - b.t);
+  if (!upcoming.length) return null;
+  const inWindow = upcoming.filter(({ t }) => t <= now + SPOTLIGHT_WINDOW_DAYS * DAY_MS);
+  const pool = (inWindow.length ? inWindow : upcoming.slice(0, 10)).map(({ m }) => m);
+  return pool.reduce((best, m) => (pickProb(m) > pickProb(best) ? m : best));
+}
+
 function formatMatchWhen(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -56,7 +78,6 @@ export const Dashboard: React.FC = () => {
   const [allMatches, setAllMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [period, setPeriod] = useState<Period>('7d');
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
 
@@ -111,11 +132,8 @@ export const Dashboard: React.FC = () => {
     return () => { cancelled = true; };
   }, [period]);
 
-  const spotlight = useMemo(() => {
-    const pool = allMatches.filter((m) => m.multiMarkets);
-    if (!pool.length) return null;
-    return [...pool].sort((a, b) => pickProb(b) - pickProb(a))[0];
-  }, [allMatches]);
+  const spotlight = useMemo(() => pickSpotlight(allMatches), [allMatches]);
+  const { selected: selectedMatch, open: openMatch, close: closeMatch } = useMatchParam(allMatches);
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -311,7 +329,7 @@ export const Dashboard: React.FC = () => {
               Partido destacado
             </h2>
             <p className="text-meta mt-0.5">
-              Nuestro modelo con mayor confianza en el feed actual.
+              El pronóstico con mayor confianza de los próximos 7 días.
             </p>
           </div>
           <NavLink
@@ -336,7 +354,7 @@ export const Dashboard: React.FC = () => {
         )}
 
         {!loading && !error && spotlight && (
-          <SpotlightCard match={spotlight} onOpen={() => setSelectedMatch(spotlight)} />
+          <SpotlightCard match={spotlight} onOpen={() => openMatch(spotlight)} />
         )}
 
         {!loading && !error && !spotlight && (
@@ -412,7 +430,7 @@ export const Dashboard: React.FC = () => {
 
       <MatchModal
         isOpen={!!selectedMatch}
-        onClose={() => setSelectedMatch(null)}
+        onClose={closeMatch}
         match={selectedMatch}
       />
     </section>

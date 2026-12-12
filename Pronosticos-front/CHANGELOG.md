@@ -2,6 +2,14 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Fluidez del flujo de usuario (bloque 1)
+- «Mayor confianza» ordena de verdad: el agrupado por día ya no reordena por hora.
+- El partido abierto vive en la URL (`?match=<id>`): «atrás» cierra el modal y el enlace se puede compartir.
+- Partido destacado elegido entre los próximos 7 días y sin equipos con pocos datos.
+- Loader en línea en la sección que carga; navbar, hero y pestañas siguen visibles.
+- Resultados con estado de carga, error con «Reintentar» y estado vacío con enlace a Predicciones.
+- Página 404 dentro del layout.
+
 ## [Sin publicar] - Organización para mantenimiento
 - Tipos de partido, catálogo de ligas, logos y cliente API separados de los datos de demostración.
 - Retirados partidos y métricas demo sin consumidores, incluida la pantalla de estadísticas no enrutada.
