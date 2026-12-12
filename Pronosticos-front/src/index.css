@@ -242,6 +242,35 @@ select:disabled {
     }
   }
 
+  /* Aviso de cuenta (registro correcto, sesión caducada) bajo la navbar */
+  .auth-notice {
+    position: fixed;
+    top: 4.75rem;
+    right: 1rem;
+    left: 1rem;
+    z-index: 55;
+    margin-inline: auto;
+    max-width: 28rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    color: var(--text);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  @media (min-width: 768px) {
+    .auth-notice {
+      left: auto;
+      right: 1.5rem;
+    }
+  }
+
   /* Aviso global de juego responsable al pie de todas las páginas */
   .app-footer {
     margin-top: 0.5rem;

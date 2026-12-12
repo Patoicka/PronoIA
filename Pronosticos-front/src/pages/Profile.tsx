@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Calendar, Lock, Save, LogOut, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { apiUrl } from '../lib/api';
 
 
 export const Profile: React.FC = () => {
-  const { user, token, updateUser, logout } = useAuth();
+  const { user, token, updateUser, logout, showNotice } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -22,10 +22,16 @@ export const Profile: React.FC = () => {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [msgPw, setMsgPw] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  if (!user) {
-    navigate('/');
-    return null;
-  }
+  if (!user) return <Navigate to="/" replace />;
+
+  // 401 = sesión caducada o inválida: se cierra y se avisa en vez de mostrar el error crudo.
+  const expireSession = () => {
+    logout();
+    showNotice({
+      kind: 'warning',
+      text: 'Tu sesión caducó. Vuelve a iniciar sesión para guardar los cambios.',
+    });
+  };
 
   const set =
     (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -44,6 +50,7 @@ export const Profile: React.FC = () => {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
       });
+      if (res.status === 401) return expireSession();
       const data = await res.json();
       if (!res.ok) {
         setMsg({ type: 'err', text: data.detail ?? 'Error al guardar' });
@@ -72,6 +79,7 @@ export const Profile: React.FC = () => {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ current_password: pwForm.current, new_password: pwForm.nueva }),
       });
+      if (res.status === 401) return expireSession();
       const data = await res.json();
       if (!res.ok) {
         setMsgPw({ type: 'err', text: data.detail ?? 'Error al cambiar contraseña' });

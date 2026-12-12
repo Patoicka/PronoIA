@@ -46,7 +46,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
   onClose,
   startInRegister = false,
 }) => {
-  const { login } = useAuth();
+  const { login, showNotice } = useAuth();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -193,6 +193,12 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
       }
 
       login(data.access_token, data.user);
+      if (isRegister) {
+        showNotice({
+          kind: 'success',
+          text: `Cuenta creada. Ya iniciaste sesión como ${data.user?.nombres ?? registerForm.nombres}.`,
+        });
+      }
       onClose();
     } catch {
       setError('No se pudo conectar al servidor');
@@ -252,7 +258,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
               {isRegister ? 'Crear cuenta' : 'Bienvenido'}
             </h2>
             <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
-              {isRegister ? 'Únete y guarda tus picks' : 'Inicia sesión para continuar'}
+              {isRegister ? 'Gratis. Solo nombre, correo y contraseña son obligatorios.' : 'Inicia sesión para continuar'}
             </p>
           </div>
         </div>
@@ -299,14 +305,14 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                     type="date"
                     name="reg_fecha"
                     placeholder=""
-                    label="Fecha de nacimiento"
+                    label="Fecha de nacimiento (opcional)"
                     value={registerForm.fecha_nacimiento}
                     onChange={setRegister('fecha_nacimiento')}
                     autoComplete="bday"
                   />
                   <div>
                     <label className="auth-label" htmlFor="reg_telefono">
-                      Teléfono
+                      Teléfono (opcional)
                     </label>
                     <div className="flex gap-2">
                       <DialCodeSelect
@@ -359,6 +365,8 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                     value={registerForm.password}
                     onChange={setRegister('password')}
                     required
+                    minLength={8}
+                    hint="Mínimo 8 caracteres"
                     autoComplete="new-password"
                     toggle={{
                       shown: showRegPass,
@@ -458,9 +466,24 @@ const Field: React.FC<{
   value: string;
   onChange: React.ChangeEventHandler<HTMLInputElement>;
   required?: boolean;
+  minLength?: number;
+  hint?: string;
   autoComplete?: string;
   toggle?: { shown: boolean; onToggle: () => void };
-}> = ({ icon, type, name, placeholder, label, value, onChange, required, autoComplete, toggle }) => (
+}> = ({
+  icon,
+  type,
+  name,
+  placeholder,
+  label,
+  value,
+  onChange,
+  required,
+  minLength,
+  hint,
+  autoComplete,
+  toggle,
+}) => (
   <div>
     <label className="auth-label" htmlFor={name}>
       {label}
@@ -481,7 +504,9 @@ const Field: React.FC<{
         value={value}
         onChange={onChange}
         required={required}
+        minLength={minLength}
         autoComplete={autoComplete}
+        aria-describedby={hint ? `${name}_hint` : undefined}
         className={`field-input${toggle ? ' has-toggle' : ''}`}
       />
       {toggle && (
@@ -496,5 +521,10 @@ const Field: React.FC<{
         </button>
       )}
     </div>
+    {hint && (
+      <p id={`${name}_hint`} className="text-meta mt-1" style={{ color: 'var(--text-dim)' }}>
+        {hint}
+      </p>
+    )}
   </div>
 );

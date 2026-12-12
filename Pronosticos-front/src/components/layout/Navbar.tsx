@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, User, LogOut } from 'lucide-react';
+import { Menu, X, ChevronDown, User, LogOut, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { LoginModal } from '../ui/LoginModal';
 import { useAuth } from '../../context/useAuth';
 
@@ -16,13 +16,37 @@ const NAV_LINKS: {
 ];
 
 export const Navbar: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, notice, clearNotice } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginAsRegister, setLoginAsRegister] = useState(false);
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef<HTMLDivElement>(null);
+
+  // El menú de usuario se cierra al hacer clic fuera o con Escape.
+  useEffect(() => {
+    if (!dropOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!dropRef.current?.contains(e.target as Node)) setDropOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [dropOpen]);
+
+  // Los avisos de éxito se ocultan solos; los de sesión caducada esperan al usuario.
+  useEffect(() => {
+    if (notice?.kind !== 'success') return;
+    const id = window.setTimeout(clearNotice, 5000);
+    return () => window.clearTimeout(id);
+  }, [notice, clearNotice]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `nav-link ${isActive ? 'nav-link-active' : ''}`;
@@ -152,6 +176,17 @@ export const Navbar: React.FC = () => {
               </div>
             )}
 
+            {user && (
+              <NavLink
+                to="/profile"
+                className="focus-ring md:hidden w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center text-xs font-bold flex-shrink-0 text-mono"
+                style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
+                aria-label={`Mi perfil (${user.nombres})`}
+              >
+                {initials}
+              </NavLink>
+            )}
+
             <button
               type="button"
               className="focus-ring md:hidden p-2 rounded-[var(--radius-sm)] transition-colors"
@@ -174,6 +209,13 @@ export const Navbar: React.FC = () => {
             ))}
             {user ? (
               <>
+                <p
+                  className="px-3 pt-2 pb-1 text-meta truncate"
+                  style={{ color: 'var(--text-dim)', borderTop: '1px solid var(--border)' }}
+                >
+                  Sesión iniciada como{' '}
+                  <span style={{ color: 'var(--text)', fontWeight: 600 }}>{user.nombres}</span>
+                </p>
                 <button
                   onClick={() => {
                     setMenuOpen(false);
@@ -224,6 +266,39 @@ export const Navbar: React.FC = () => {
           </div>
         )}
       </nav>
+
+      {notice && (
+        <div className="auth-notice fade-in" role={notice.kind === 'warning' ? 'alert' : 'status'}>
+          {notice.kind === 'success' ? (
+            <CheckCircle2 size={18} style={{ color: 'var(--success)', flexShrink: 0 }} aria-hidden />
+          ) : (
+            <AlertTriangle size={18} style={{ color: 'var(--accent)', flexShrink: 0 }} aria-hidden />
+          )}
+          <p className="flex-1 min-w-0">{notice.text}</p>
+          {notice.kind === 'warning' && !user && (
+            <button
+              type="button"
+              className="font-semibold focus-ring flex-shrink-0"
+              style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
+              onClick={() => {
+                clearNotice();
+                openLogin(false);
+              }}
+            >
+              Iniciar sesión
+            </button>
+          )}
+          <button
+            type="button"
+            className="focus-ring p-1 flex-shrink-0"
+            style={{ color: 'var(--text-muted)', borderRadius: 'var(--radius-sm)' }}
+            onClick={clearNotice}
+            aria-label="Cerrar aviso"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <LoginModal
         isOpen={loginOpen}

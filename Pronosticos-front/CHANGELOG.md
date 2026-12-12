@@ -2,6 +2,18 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Cuenta (bloque 4)
+- La sesión guardada se valida al abrir la app: si el token venció o el servidor lo rechaza, se cierra y aparece un aviso con «Iniciar sesión». También se cierra sola al vencer con la app abierta.
+- El perfil trata un 401 como sesión caducada (aviso y vuelta al inicio) en vez de mostrar «Token inválido o expirado».
+- Registro sin promesas que no existen («guarda tus picks»); campos opcionales marcados, contraseña con mínimo de 8 caracteres indicado de antemano y aviso de «Cuenta creada».
+- En móvil, las iniciales del usuario junto al menú llevan al perfil y el menú indica con qué cuenta hay sesión.
+- El menú de usuario se cierra al hacer clic fuera o con Escape.
+
+## [Sin publicar] - Caché por liga (bloque 3)
+- Caché en memoria por liga compartida por Inicio y Predicciones: volver a una liga ya vista es instantáneo y no repite la petición.
+- Pasados 5 minutos se muestran los datos guardados al momento y se refrescan en segundo plano, sin loader; un refresco fallido no borra lo que hay en pantalla.
+- Peticiones simultáneas de la misma liga comparten una sola llamada.
+
 ## [Sin publicar] - Confianza y claridad (bloque 2)
 - Inicio muestra el acierto histórico del modelo (backtest 1X2) junto a la referencia de elegir siempre al local, con enlace a Metodología.
 - «Kronos en números» solo cuenta partidos ya empezados en el periodo (lo corrige el back); textos aclaran qué se mide y cuándo aún no hay partidos terminados.
