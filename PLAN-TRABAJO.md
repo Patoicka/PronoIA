@@ -6,6 +6,36 @@ Documento para retomar en el IDE. Vive en la **raíz del monorepo** (no dentro d
 **Marca de producto:** Kronos (ProPredict = nombre legacy en tracking viejo)  
 **Preferencias UI:** profesional, limpio, colores llamativos sin saturar, sin huecos muertos ni componentes que estorben (*Nightboard* denso).
 
+## Prioridades vigentes — 2026-12-12
+
+El bloque de octubre más abajo conserva el contexto de diseño, pero ya no representa
+el estado actual de la rama. Hay cambios locales sin confirmar para backtest,
+predicciones prepartido y resultados. No considerarlos desplegados hasta revisarlos
+y subirlos.
+
+| Orden | Trabajo | Criterio para cerrarlo |
+|---|---|---|
+| 1 | Medición prospectiva | Publicar antes del inicio, liquidar y ejecutar `prospective_report.py` regularmente. Revisar `overdue`, `late`, `invalid`, log loss, Brier y calibración por versión y liga. |
+| 2 | Frescura y calidad de datos | Confirmar partidos terminados recientes en `team_state_current.json`, alias pendientes y fecha del último histórico/modelo. Reconstruir y reevaluar el modelo con la siguiente fuente histórica completa. |
+| 3 | Operación fiable | Programar prefetch, sincronización y actualización de equipos con logs y alertas. Distinguir fallos del proveedor de ligas sin partidos. Verificar copia/restauración de PostgreSQL y migraciones antes de desplegar. |
+| 4 | Producto honesto | Separar cuotas y modelo, mostrar origen/versión del pronóstico y retirar o etiquetar los datos demo de tablas y estadísticas. No publicar mercados nuevos sin evidencia prospectiva. |
+| 5 | Calidad de entrega | Resolver errores de lint, añadir CI para pruebas de backend y build/lint del frontend, documentar arranque de producción y proteger endpoints de diagnóstico. |
+
+La decisión de ampliar mercados o calibrar probabilidades requiere datos posteriores
+al entrenamiento; el backtest histórico por sí solo no la cierra.
+
+### Mantenimiento de código — avance local
+
+- [x] Separar contratos, catálogos y cliente API del frontend.
+- [x] Retirar datos demo y dependencias sin consumidores; etiquetar vistas demo restantes.
+- [x] Resolver lint y mantener build del frontend en verde.
+- [x] Separar motor de predicción y composición de partidos de las rutas FastAPI.
+- [x] Alinear el controlador PostgreSQL y fijar dependencias directas del backend.
+- [ ] Conectar tablas de posiciones y fichas de equipo a datos reales o retirarlas.
+- [x] Introducir migraciones de esquema y eliminar `create_all` del arranque; respaldo local verificado antes de migrar.
+- [x] Automatizar pruebas de backend, build y lint del frontend en CI.
+- [ ] Validar el flujo completo con PostgreSQL y proveedor simulado en un entorno de pruebas.
+
 ---
 
 ## Dónde estamos (en `main`)
@@ -27,7 +57,7 @@ Documento para retomar en el IDE. Vive en la **raíz del monorepo** (no dentro d
 
 ---
 
-## Qué falta (orden del plan)
+## Plan de octubre (referencia histórica)
 
 Fuente de verdad detallada: plan de PRs del proyecto Cursor (espejo abajo). Resumen accionable:
 
