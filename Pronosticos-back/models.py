@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -73,6 +73,7 @@ class Match(Base):
     away_manager_id = Column(Integer, ForeignKey("managers.id"), nullable=True)
     referee_id = Column(Integer, ForeignKey("referees.id"), nullable=True)
     date = Column(Date)
+    kickoff_at = Column(DateTime(timezone=False), nullable=True)
     
     home_formation = Column(String)
     away_formation = Column(String)
@@ -127,3 +128,25 @@ class Prediction(Base):
     probability = Column(Float)
     ai_confidence = Column(Float)
     reasoning = Column(String)
+
+
+class PublishedPrediction(Base):
+    """Pronóstico prepartido inmutable y resultado observado por separado."""
+    __tablename__ = "published_predictions"
+    __table_args__ = (UniqueConstraint("provider", "provider_match_id"),)
+
+    id = Column(Integer, primary_key=True)
+    provider = Column(String(30), nullable=False, default="football-data.org")
+    provider_match_id = Column(Integer, nullable=False, index=True)
+    competition_code = Column(String(20), nullable=False)
+    home_team = Column(String(150), nullable=False)
+    away_team = Column(String(150), nullable=False)
+    kickoff_at = Column(DateTime(timezone=True), nullable=False)
+    published_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    model_version = Column(String(50), nullable=False)
+    features_source = Column(String(30), nullable=False)
+    markets = Column(JSON, nullable=False)
+    analysis = Column(String)
+    final_home_score = Column(Integer)
+    final_away_score = Column(Integer)
+    settled_at = Column(DateTime(timezone=True))

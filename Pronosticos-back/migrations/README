@@ -1,0 +1,14 @@
+Las migraciones de Alembic versionan el esquema de PostgreSQL.
+
+Desde Pronosticos-back/, con DATABASE_URL configurada:
+
+    python -m alembic upgrade head
+    python -m alembic check
+
+La revisión 0001 crea el esquema inicial desde schema_v1.py, una copia fija de
+las definiciones originales. No cambies schema_v1.py al modificar models.py:
+crea una revisión nueva para cada cambio posterior.
+
+Antes de aplicar una revisión a una base con datos, guarda una copia y prueba
+la restauración. La API y los trabajos esperan que las migraciones ya estén
+aplicadas; no crean tablas durante el arranque.

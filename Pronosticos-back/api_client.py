@@ -112,14 +112,14 @@ def _headers() -> dict:
     return {"X-Auth-Token": FOOTBALL_DATA_TOKEN}
 
 
-def _fetch_upcoming_from_api(league_id: int, days_ahead: int) -> tuple[list[dict], int]:
+def _fetch_upcoming_from_api(league_id: int, days_ahead: int) -> tuple[list[dict], int, bool]:
     """
     Una sola llamada a football-data (rango de fechas, sin filtrar status en query).
     Filtra en cliente SCHEDULED/TIMED/IN_PLAY/PAUSED — evita 4 requests por refresh.
     """
     code = LEAGUE_ID_TO_CODE.get(league_id)
     if not code:
-        return [], 0
+        return [], 0, False
 
     now = datetime.now(timezone.utc)
     date_from = now.strftime("%Y-%m-%d")
@@ -134,21 +134,21 @@ def _fetch_upcoming_from_api(league_id: int, days_ahead: int) -> tuple[list[dict
         upstream_calls = 1
         if resp.status_code == 401:
             print("[football-data.org] Token inválido (401) — verifica FOOTBALL_DATA_TOKEN en .env")
-            return [], upstream_calls
+            return [], upstream_calls, False
         if resp.status_code == 403:
             print(
                 f"[football-data.org] Acceso denegado (403) para {code} — "
                 "la competición puede requerir un plan superior"
             )
-            return [], upstream_calls
+            return [], upstream_calls, False
         if resp.status_code == 429:
             print("[football-data.org] Rate limit excedido (429) — espera un minuto")
-            return [], upstream_calls
+            return [], upstream_calls, False
         resp.raise_for_status()
         raw_list = resp.json().get("matches", [])
     except requests.RequestException as e:
         print(f"[football-data.org] Error al obtener partidos para {code}: {e}")
-        return [], upstream_calls
+        return [], upstream_calls, False
 
     all_matches = [m for m in raw_list if m.get("status") in UPCOMING_STATUSES]
 
@@ -162,10 +162,11 @@ def _fetch_upcoming_from_api(league_id: int, days_ahead: int) -> tuple[list[dict
         unique.append(m)
 
     unique.sort(key=lambda m: (m.get("matchday") or 9999, m.get("utcDate") or ""))
-    return unique, upstream_calls
+    return unique, upstream_calls, True
 
 
-def fetch_upcoming_matches(league_id: int, days_ahead: int = DEFAULT_DAYS_AHEAD) -> list[dict]:
+def fetch_upcoming_matches(league_id: int, days_ahead: int = DEFAULT_DAYS_AHEAD,
+                           strict: bool = False) -> list[dict]:
     """
     Próximos partidos (programados + en vivo) con caché en memoria
     keyed por (league_id, days_ahead).
@@ -190,8 +191,11 @@ def fetch_upcoming_matches(league_id: int, days_ahead: int = DEFAULT_DAYS_AHEAD)
         )
         return list(matches)
 
-    matches, upstream_calls = _fetch_upcoming_from_api(league_id, days_ahead)
-    _fixtures_cache[key] = (now + FIXTURES_CACHE_TTL, matches)
+    matches, upstream_calls, success = _fetch_upcoming_from_api(league_id, days_ahead)
+    if not success and strict:
+        raise RuntimeError(f"No se pudieron consultar fixtures de liga {league_id}")
+    if success:
+        _fixtures_cache[key] = (now + FIXTURES_CACHE_TTL, matches)
     _fixtures_cache_stats["misses"] += 1
     _fixtures_cache_stats["entries"] = len(_fixtures_cache)
     _last_fetch_meta.update(

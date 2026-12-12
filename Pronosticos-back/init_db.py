@@ -1,10 +1,16 @@
-from database import engine, Base
-import models
+"""Aplica migraciones pendientes antes de arrancar la API o los trabajos."""
 
-def init():
-    print("Conectando a PostgreSQL y creando tablas...")
-    Base.metadata.create_all(bind=engine)
-    print("¡Tablas creadas exitosamente!")
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+
+
+def init() -> None:
+    config = Config(str(Path(__file__).resolve().parent / "alembic.ini"))
+    command.upgrade(config, "head")
+    print("Migraciones aplicadas")
+
 
 if __name__ == "__main__":
     init()

@@ -2,6 +2,26 @@
 
 Todas las mejoras notables de la Inteligencia Artificial y la API se documentarán en este archivo.
 
+## [Sin publicar] - Organización para mantenimiento
+- Separado el motor de inferencia (`prediction_engine.py`) y el flujo de fixtures/publicación (`live_matches_service.py`) de las rutas FastAPI.
+- Aislado el cliente DeepSeek pendiente de integración bajo demanda.
+- Retirados perfiles de selecciones y mercados simulados sin consumidores, además del endpoint de goleadores estimados.
+- Dependencias directas fijadas a versiones verificadas localmente; PostgreSQL usa `psycopg` compatible con el entorno actual.
+- Migraciones Alembic para el esquema inicial y `kickoff_at`; API y trabajos dejan de crear tablas al iniciar.
+
+## [Sin publicar] - Evaluación y pronósticos prepartido
+- Informe prospectivo con log loss, Brier, acierto y calibración por versión y liga; excluye publicaciones tardías e inválidas.
+- Prefetch falla si faltan artefactos o fixtures; los errores de fixtures ya no se almacenan como una liga vacía.
+- Sincronización marca error operativo si alguna competición no pudo consultarse.
+- Comprobación de frescura usando la fecha del último resultado del estado, separada de la fecha de ejecución.
+- Contrato compartido de variables entre histórico e inferencia; sin asociación aproximada de clubes.
+- Backtest cronológico con reserva final, log loss, Brier, calibración diagnóstica y referencia por frecuencia.
+- Manifiesto de procedencia y controles básicos de calidad del histórico.
+- Pronósticos publicados una sola vez antes del inicio, con versión de modelo y resultado final separado.
+- Procesos de publicación anticipada, sincronización de resultados y reconstrucción de Elo/rachas.
+- Probabilidades del modelo separadas de las cuotas; córners, tarjetas y otras proyecciones sin validar fuera de la respuesta pública.
+- Importador CC0 de OpenFootball y backtest inicial de 24 508 partidos; 1X2 usa el modelo sencillo seleccionado en ventanas previas, más de 2.5 goles usa XGBoost, ambos anotan queda sin publicar.
+
 ## [V3.3] - Caché de fixtures football-data
 ### Agregado (Added)
 - **Caché en memoria** de fixtures keyed por `(league_id, days_ahead)` con TTL 5–15 min (`FIXTURES_CACHE_TTL`, default 600s).

@@ -1,0 +1,157 @@
+"""Consulta fixtures y compone pronósticos publicados con cuotas opcionales."""
+
+import logging
+
+from fastapi import Response
+from api_client import (DEFAULT_DAYS_AHEAD, LEAGUE_ID_TO_CODE, clamp_days_ahead,
+                        fetch_upcoming_matches, get_last_fixtures_fetch_meta,
+                        get_total_rounds, normalize_match)
+from odds_client import fetch_sport_odds, get_all_markets_from_odds, SPORT_KEY_MAP
+from published_predictions import get_or_publish
+import prediction_engine as prediction
+
+logger = logging.getLogger(__name__)
+
+def build_live_matches(
+    response: Response,
+    league_id: int = 140,
+    days_ahead: int = DEFAULT_DAYS_AHEAD,
+    include_odds: bool = True,
+):
+    """Próximos partidos desde football-data.org con predicciones AI reales."""
+    days_ahead = clamp_days_ahead(days_ahead)
+    raw_matches = fetch_upcoming_matches(league_id, days_ahead)
+    fetch_meta = get_last_fixtures_fetch_meta()
+    response.headers["X-Fixtures-Cache"] = "HIT" if fetch_meta.get("cache_hit") else "MISS"
+    response.headers["X-Fixtures-Cache-TTL"] = str(fetch_meta.get("ttl_seconds", ""))
+    response.headers["X-Fixtures-Days-Ahead"] = str(fetch_meta.get("days_ahead", days_ahead))
+    response.headers["X-Fixtures-Upstream-Calls"] = str(fetch_meta.get("upstream_calls", 0))
+
+    if not raw_matches:
+        logger.info(
+            "[matches/live] league_id=%s sin partidos en los próximos %s días "
+            "(off-season o no publicados) cache=%s",
+            league_id,
+            days_ahead,
+            response.headers["X-Fixtures-Cache"],
+        )
+        return []
+
+    total_jornadas = get_total_rounds(league_id)
+    result = []
+
+    UNKNOWN = {"?", "", "tbd", "tba"}
+    competition_code = LEAGUE_ID_TO_CODE.get(league_id, "")
+
+    # Cuotas opcionales, independientes del pronóstico publicado.
+    sport_key = SPORT_KEY_MAP.get(competition_code, "")
+    odds_list = fetch_sport_odds(sport_key) if include_odds and sport_key else []
+
+    # 1) Filtrar y preparar datos de cada partido
+    prepared: list[dict] = []
+    for raw in raw_matches:
+        match_info = normalize_match(raw)
+        home_name  = match_info["home_team"]
+        away_name  = match_info["away_team"]
+
+        if (home_name.strip().lower() in UNKNOWN or away_name.strip().lower() in UNKNOWN
+                or home_name.lower().startswith("winner") or home_name.lower().startswith("loser")
+                or away_name.lower().startswith("winner") or away_name.lower().startswith("loser")):
+            continue
+
+        published = get_or_publish(match_info["match_id"], competition_code, match_info["date"])
+        if not published:
+            if competition_code in prediction.UNVALIDATED_NATIONAL_COMPETITIONS:
+                logger.info("[prediction] %s requiere un backtest propio; no se publica %s", competition_code, match_info["match_id"])
+                continue
+            home_state = prediction.find_team(home_name)
+            away_state = prediction.find_team(away_name)
+            if not home_state or not away_state:
+                logger.warning("[prediction] Equipo sin identidad histórica: %s / %s", home_name, away_name)
+                continue
+            features = prediction.compute_features(home_name, away_name, match_info["date"])
+            model_markets = prediction.predict_markets(features)
+            if not model_markets:
+                logger.warning("[prediction] Modelos incompletos; no se publica %s", match_info["match_id"])
+                continue
+            rule_text, _ = prediction.generate_analysis(home_name, away_name, model_markets)
+            prediction_source = "model_cold_start" if home_state.get("cold_start") or away_state.get("cold_start") else "model"
+            published = get_or_publish(
+                match_info["match_id"], competition_code, match_info["date"],
+                model_markets, rule_text, prediction.MODEL_VERSION, prediction_source,
+                home_name, away_name,
+            )
+            if not published:
+                continue
+
+        # Cuotas reales (h2h + totals + btts en una sola búsqueda)
+        real = get_all_markets_from_odds(competition_code, home_name, away_name, odds_list)
+        x12     = real["x12"]
+        totals  = real["totals"]   # {over15, under15, over25, ... odd_over25, ...}
+        btts_mk = real["btts"]
+
+        prepared.append({
+            "match_info": match_info,
+            "markets":    published.markets,
+            "x12":        x12,
+            "totals":     totals,
+            "btts_mk":    btts_mk,
+            "rule_text":  published.analysis or "",
+            "published_at": published.published_at.isoformat(),
+            "model_version": published.model_version,
+            "features_source": published.features_source,
+        })
+
+    # Construir respuesta final desde las probabilidades publicadas.
+    for p in prepared:
+        mi       = p["match_info"]
+        analysis = p["rule_text"]
+        x12      = p["x12"]
+        totals   = p["totals"]
+        btts_mk  = p["btts_mk"]
+
+        # Cuotas decimales para mostrar en el frontend
+        odds_raw = None
+        if x12:
+            odds_raw = {
+                "home":       x12["home_odd"],
+                "draw":       x12["draw_odd"],
+                "away":       x12["away_odd"],
+                "bookmaker":  x12["bookmaker"],
+            }
+
+        # Cuotas de mercados de goles para mostrar en el frontend
+        totals_raw = {
+            k: v for k, v in totals.items() if k.startswith("odd_")
+        } if totals else {}
+        if totals_raw and x12:
+            totals_raw["bookmaker"] = x12["bookmaker"]
+
+        btts_raw = None
+        if btts_mk:
+            btts_raw = {
+                "yes": btts_mk["odd_yes"],
+                "no":  btts_mk["odd_no"],
+            }
+
+        result.append({
+            **mi,
+            "total_jornadas":  total_jornadas,
+            "round":           f"Regular Season - {mi['jornada']}" if mi.get("jornada") else None,
+            "markets":         p["markets"],
+            "ext_markets":     None,
+            "odds_raw":        odds_raw,
+            "totals_raw":      totals_raw if totals_raw else None,
+            "btts_raw":        btts_raw,
+            "analysis":        analysis,
+            "features_source": p["features_source"],
+            "published_at": p["published_at"],
+            "model_version": p["model_version"],
+            "bookmaker_markets": {"1x2": x12, "totals": totals, "btts": btts_mk},
+        })
+
+    response.headers["X-Matches-Raw-Count"] = str(len(raw_matches))
+    response.headers["X-Matches-Returned"] = str(len(result))
+    response.headers["X-Team-State-Loaded"] = str(prediction.team_count() > 0).lower()
+
+    return result

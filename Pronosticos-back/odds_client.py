@@ -1,12 +1,13 @@
 """
 Cliente para The Odds API (https://the-odds-api.com)
-Free tier: 500 requests/mes — UNA llamada devuelve TODOS los partidos + TODOS los mercados.
+Free tier: 500 créditos/mes. El costo depende de regiones y mercados devueltos.
 Agrega cuotas de bet365, DraftKings (misma empresa que Draftea), Betfair y otras.
 """
 import os
 import time
 import logging
-from difflib import get_close_matches
+import re
+import unicodedata
 
 import requests
 from dotenv import load_dotenv
@@ -40,7 +41,11 @@ CACHE_TTL = 900  # 15 min
 
 
 def _norm(s: str) -> str:
-    return s.lower().strip()
+    ascii_name = unicodedata.normalize("NFKD", s.casefold()).encode("ascii", "ignore").decode("ascii")
+    tokens = re.sub(r"[^a-z0-9]+", " ", ascii_name).split()
+    while tokens and tokens[-1] in {"fc", "cf", "sc", "ac", "sad"}:
+        tokens.pop()
+    return " ".join(tokens)
 
 
 def _preferred_bm(bookmakers: list[dict]) -> dict | None:
@@ -78,7 +83,7 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
                 f"{ODDS_API_BASE}/sports/{sport_key}/odds",
                 params={
                     "apiKey":     ODDS_API_KEY,
-                    "regions":    "us,us2,eu,uk",
+                    "regions":    os.getenv("ODDS_REGION", "eu"),
                     "markets":    markets,
                     "oddsFormat": "decimal",
                     "dateFormat": "iso",
@@ -89,7 +94,7 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
                 logger.error("[OddsAPI] API key inválida — verifica ODDS_API_KEY en .env")
                 return []
             if resp.status_code == 429:
-                logger.warning("[OddsAPI] Cuota mensual agotada (500 requests/mes)")
+                logger.warning("[OddsAPI] Cuota mensual agotada (500 créditos/mes en plan gratuito)")
                 return []
             if resp.status_code == 422:
                 logger.warning("[OddsAPI] Mercados no soportados (%s) para %s, reintentando...", markets, sport_key)
@@ -111,14 +116,14 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
 def find_match_odds(home_name: str, away_name: str,
                     odds_list: list[dict]) -> tuple[dict, bool] | tuple[None, bool]:
     """
-    Busca el partido en la lista (exacto → fuzzy).
+    Busca el partido por nombres normalizados exactos.
     Retorna (game, swapped) donde swapped=True indica que el orden home/away
     está invertido respecto a lo solicitado (frecuente en partidos neutrales).
     """
     h, a = _norm(home_name), _norm(away_name)
 
     def match(s1: str, s2: str) -> bool:
-        return s1 == s2 or bool(get_close_matches(s1, [s2], n=1, cutoff=0.75))
+        return s1 == s2
 
     for game in odds_list:
         gh = _norm(game.get("home_team", ""))

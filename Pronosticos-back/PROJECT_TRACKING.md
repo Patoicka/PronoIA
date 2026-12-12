@@ -16,10 +16,11 @@ Este proyecto es el backend local para un sistema automatizado de predicción de
 - [x] Configurar contenedor de PostgreSQL con Docker (`docker-compose.yml`).
 - [x] Definir modelos de base de datos SQLAlchemy (`models.py`).
 - [x] Crear script de inicialización de base de datos (`init_db.py`).
-- [ ] Desarrollar scripts para poblar la base de datos con datos iniciales / catálogos.
-- [ ] Construir pipelines de extracción, transformación y carga (ETL) de datos históricos de partidos.
-- [ ] Entrenar e integrar modelo de IA/Machine Learning para predicciones.
-- [ ] Desarrollar API REST (ej. FastAPI o Flask) para exponer los datos y predicciones al Frontend.
+- [x] Desarrollar scripts para poblar la base de datos con datos iniciales / catálogos.
+- [x] Construir pipelines de extracción, transformación y carga (ETL) de datos históricos de partidos.
+- [x] Entrenar e integrar modelo de IA/Machine Learning para predicciones.
+- [x] Desarrollar API REST (FastAPI) para exponer los datos y predicciones al Frontend.
+- [ ] Validar pronósticos prospectivos publicados y revisar calibración antes de ampliar mercados.
 
 ---
 

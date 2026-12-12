@@ -4,13 +4,16 @@ from sqlalchemy import create_engine, text
 from database import SQLALCHEMY_DATABASE_URL
 import os
 import math
+from feature_contract import match_features, FEATURE_COLS, HOME_ADVANTAGE
 
 def load_data():
     engine = create_engine(SQLALCHEMY_DATABASE_URL)
     query = """
-    SELECT id, date, home_team_id, away_team_id, home_score, away_score, winner
-    FROM matches
-    ORDER BY date ASC
+    SELECT m.id, COALESCE(m.kickoff_at, m.date) AS date, m.home_team_id, m.away_team_id, m.home_score,
+           m.away_score, m.winner, s.year AS season, s.competition_id
+    FROM matches AS m
+    JOIN seasons AS s ON s.id = m.season_id
+    ORDER BY m.date ASC, m.id ASC
     """
     df = pd.read_sql(query, engine)
     df['date'] = pd.to_datetime(df['date'])
@@ -18,7 +21,7 @@ def load_data():
 
 def calculate_elo_and_features(df):
     print("Calculando IA Nivel Profesional: Elo Rating, H2H y Fatiga...")
-    df = df.sort_values('date').copy()
+    df = df.sort_values(['date', 'id'], kind='stable').copy()
     
     # Estados
     team_stats = {} # 'elo', 'last_date', 'points', 'gs', 'gc'
@@ -26,20 +29,12 @@ def calculate_elo_and_features(df):
     
     # Constantes Elo
     INITIAL_ELO = 1500
-    HOME_ADVANTAGE = 65  # Puntos de ventaja por jugar de local
     K_FACTOR = 20 # Qué tan rápido cambia el Elo
     
     def expected_result(elo_home, elo_away):
         return 1 / (1 + 10 ** ((elo_away - elo_home) / 400))
     
-    features = {
-        'home_elo': [], 'away_elo': [], 'elo_diff': [],
-        'home_rest_days': [], 'away_rest_days': [],
-        'home_form': [], 'away_form': [],
-        'home_gs_avg': [], 'away_gs_avg': [],
-        'home_gc_avg': [], 'away_gc_avg': [],
-        'h2h_home_win_rate': [],
-    }
+    features = {name: [] for name in FEATURE_COLS}
     
     for index, row in df.iterrows():
         home_team = row['home_team_id']
@@ -56,35 +51,16 @@ def calculate_elo_and_features(df):
         a_s = team_stats[away_team]
         
         # 1. Elo Rating
-        features['home_elo'].append(h_s['elo'])
-        features['away_elo'].append(a_s['elo'])
-        features['elo_diff'].append((h_s['elo'] + HOME_ADVANTAGE) - a_s['elo'])
-        
-        # 2. Fatiga (Días de descanso)
-        h_rest = (match_date - h_s['last_date']).days if h_s['last_date'] else 14
-        a_rest = (match_date - a_s['last_date']).days if a_s['last_date'] else 14
-        features['home_rest_days'].append(min(h_rest, 14))
-        features['away_rest_days'].append(min(a_rest, 14))
-        
-        # 3. Rachas
-        features['home_form'].append(sum(h_s['points'][-5:]) / 5 if len(h_s['points']) >= 5 else 1.0)
-        features['away_form'].append(sum(a_s['points'][-5:]) / 5 if len(a_s['points']) >= 5 else 1.0)
-        features['home_gs_avg'].append(sum(h_s['gs'][-5:]) / 5 if len(h_s['gs']) >= 5 else 1.0)
-        features['away_gs_avg'].append(sum(a_s['gs'][-5:]) / 5 if len(a_s['gs']) >= 5 else 1.0)
-        features['home_gc_avg'].append(sum(h_s['gc'][-5:]) / 5 if len(h_s['gc']) >= 5 else 1.0)
-        features['away_gc_avg'].append(sum(a_s['gc'][-5:]) / 5 if len(a_s['gc']) >= 5 else 1.0)
-        
-        # 4. H2H
+        # 2. H2H
         matchup_key = frozenset([home_team, away_team])
         if matchup_key not in h2h_stats:
             h2h_stats[matchup_key] = []
             
         history = h2h_stats[matchup_key][-5:]
-        if len(history) == 0:
-            features['h2h_home_win_rate'].append(0.33)
-        else:
-            home_wins = history.count(home_team)
-            features['h2h_home_win_rate'].append(home_wins / len(history))
+        h2h_rate = history.count(home_team) / len(history) if history else 0.33
+        row_features = match_features(h_s, a_s, match_date, h2h_rate)
+        for name in FEATURE_COLS:
+            features[name].append(row_features[name])
             
         # --- ACTUALIZAR ESTADOS PARA EL FUTURO ---
         
