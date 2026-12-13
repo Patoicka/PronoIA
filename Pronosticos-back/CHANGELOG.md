@@ -2,6 +2,13 @@
 
 Todas las mejoras notables de la Inteligencia Artificial y la API se documentarán en este archivo.
 
+## [Sin publicar] - Plan operativo de Resultados
+- Documentado en `PLAN-RESULTADOS.md` el recorrido de publicación prepartido, sincronización de
+  marcadores `FINISHED`, verificación de los endpoints y criterios para el primer resultado real.
+- Identificada la programación y observación de `prefetch_predictions.py`, `sync_results.py`,
+  `prospective_report.py` y `refresh_team_state.py` como trabajo operativo pendiente; este
+  cambio de documentación no activa ni ejecuta esos procesos.
+
 ## [Sin publicar] - Organización para mantenimiento
 - Separado el motor de inferencia (`prediction_engine.py`) y el flujo de fixtures/publicación (`live_matches_service.py`) de las rutas FastAPI.
 - Aislado el cliente DeepSeek pendiente de integración bajo demanda.

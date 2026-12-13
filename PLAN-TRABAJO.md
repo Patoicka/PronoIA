@@ -9,9 +9,9 @@ Documento para retomar en el IDE. Vive en la **raíz del monorepo** (no dentro d
 ## Prioridades vigentes — 2026-12-12
 
 El bloque de octubre más abajo conserva el contexto de diseño, pero ya no representa
-el estado actual de la rama. Hay cambios locales sin confirmar para backtest,
-predicciones prepartido y resultados. No considerarlos desplegados hasta revisarlos
-y subirlos.
+el estado actual de la rama. El rediseño claro/oscuro está en los commits de
+`feat/rediseno-claro`; aún no está fusionado a `main`. La operación necesaria para
+mostrar los primeros resultados reales se detalla en `PLAN-RESULTADOS.md`.
 
 | Orden | Trabajo | Criterio para cerrarlo |
 |---|---|---|
@@ -26,10 +26,10 @@ al entrenamiento; el backtest histórico por sí solo no la cierra.
 
 ### Rediseño claro/oscuro — rama `feat/rediseno-claro`
 
-Plan en `PLAN-REDISENO.md`. Fases 1–5 hechas en local (sin subir): tokens por tema
-y alternado, Predicciones, modal del partido, resto de páginas y limpieza de alias.
-Pendiente: revisión del usuario, logo en vector (hoy marca + «KRONOS» en texto) y
-fusionar a `main`.
+Fases 1–5 implementadas en la rama: tokens por tema y alternado, Predicciones,
+modal del partido, resto de páginas y limpieza de alias. Los detalles de diseño
+ya aplicados están en los commits y en `Pronosticos-front/CHANGELOG.md`. Pendiente:
+revisión de la rama y fusión a `main`; el logo vectorial sigue como mejora futura.
 
 ### Mantenimiento de código — avance local
 

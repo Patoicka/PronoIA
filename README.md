@@ -33,6 +33,8 @@ Aplicación de pronósticos de fútbol. `Pronosticos-front/` contiene React y Vi
 Los datos y modelos entrenados no se guardan en Git. Consulta
 [`Pronosticos-back/DATA_AND_MODEL_RUNBOOK.md`](Pronosticos-back/DATA_AND_MODEL_RUNBOOK.md)
 para importarlos, entrenar y programar los trabajos.
+Para poner en marcha los primeros resultados reales y verificar su publicación,
+consulta [`PLAN-RESULTADOS.md`](PLAN-RESULTADOS.md).
 El esquema PostgreSQL se versiona en `Pronosticos-back/migrations/`; respalda la
 base antes de aplicar revisiones nuevas.
 

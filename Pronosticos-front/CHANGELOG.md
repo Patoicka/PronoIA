@@ -2,6 +2,13 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Documentación de Resultados
+- Nuevo `PLAN-RESULTADOS.md`: describe cómo verificar los primeros partidos liquidados desde
+  `/api/predictions/results` hasta la pantalla y distingue los pronósticos pendientes de los
+  resultados confirmados. La página conserva el estado vacío mientras no haya filas liquidadas.
+- Retirado el plan de rediseño ya implementado; las decisiones de interfaz permanecen en este
+  registro y en los commits de la rama.
+
 ## [Sin publicar] - Rediseño claro/oscuro (rama `feat/rediseno-claro`)
 - Tema claro por defecto (blanco sobre grises fríos) y tema oscuro equivalente; se cambia con la luna/sol de la barra o en Perfil › Apariencia y se recuerda en el navegador, sin parpadeo al cargar.
 - Colores por significado: azul sólido = pronóstico del modelo; verde = valor y aciertos; rojo = fallos; el ámbar queda solo para la marca. Ningún dato depende solo del color.
