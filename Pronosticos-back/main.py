@@ -22,6 +22,7 @@ from api_client import (
 from database import get_db
 from live_matches_service import build_live_matches
 import auth
+import deepseek_client
 import prediction_engine as prediction
 from prediction_stats import PERIODS, backtest_summary, compute_stats
 
@@ -75,6 +76,7 @@ app.add_middleware(
         "X-Fixtures-Cache-TTL",
         "X-Fixtures-Days-Ahead",
         "X-Fixtures-Upstream-Calls",
+        "X-Matches-Locked",
     ],
 )
 
@@ -187,8 +189,23 @@ def predict_match(match_id: int, db: Session = Depends(get_db)):
 @app.get("/api/matches/live")
 def get_live_matches(response: Response, league_id: int = 140,
                      days_ahead: int = DEFAULT_DAYS_AHEAD,
-                     include_odds: bool = True):
-    return build_live_matches(response, league_id, days_ahead, include_odds)
+                     include_odds: bool = True,
+                     user: models.User | None = Depends(auth.get_optional_user)):
+    # La respuesta cambia según haya sesión: que ningún caché intermedio la comparta.
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Vary"] = "Authorization"
+    return build_live_matches(response, league_id, days_ahead, include_odds,
+                              unlocked=user is not None)
+
+
+@app.get("/api/matches/{match_id}/analysis")
+def match_analysis(match_id: int, db: Session = Depends(get_db),
+                   user: models.User = Depends(auth.get_current_user)):
+    """Análisis narrativo con IA, solo con sesión. Se genera una vez por partido."""
+    result = deepseek_client.get_match_analysis(match_id, user.id, db)
+    if result is None:
+        raise HTTPException(status_code=404, detail="No hay pronóstico publicado para este partido")
+    return result
 
 
 @app.get("/api/debug/matches-live")

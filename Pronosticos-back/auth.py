@@ -25,21 +25,24 @@ if not _secret:
     )
 SECRET_KEY = _secret
 ALGORITHM = "HS256"
-TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 horas
+TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # 30 días: el muro de acceso no debe pedir login a diario
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 _bearer = HTTPBearer()
+_optional_bearer = HTTPBearer(auto_error=False)
 
 
 # ---------- Schemas ----------
 
 class RegisterRequest(BaseModel):
     nombres: str
-    apellidos: str
-    fecha_nacimiento: Optional[date] = None
     correo: EmailStr
-    telefono: Optional[str] = None
     password: str
+    # El contenido incluye cuotas de apuestas: se pide confirmar la mayoría de edad.
+    mayor_de_edad: bool = False
+    apellidos: str = ""
+    fecha_nacimiento: Optional[date] = None
+    telefono: Optional[str] = None
 
 class LoginRequest(BaseModel):
     correo: EmailStr
@@ -47,7 +50,7 @@ class LoginRequest(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     nombres: str
-    apellidos: str
+    apellidos: str = ""
     fecha_nacimiento: Optional[date] = None
     telefono: Optional[str] = None
 
@@ -86,6 +89,10 @@ def _ensure_password_strength(password: str) -> None:
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
+    if not body.nombres.strip():
+        raise HTTPException(status_code=400, detail="Escribe tu nombre")
+    if not body.mayor_de_edad:
+        raise HTTPException(status_code=400, detail="Debes confirmar que eres mayor de 18 años")
     _ensure_password_strength(body.password)
     if db.query(models.User).filter(models.User.correo == body.correo).first():
         raise HTTPException(status_code=409, detail="El correo ya está registrado")
@@ -116,19 +123,44 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=token, user=_user_dict(user))
 
 
-def _get_current_user(
+def _user_id_from_token(token: str) -> Optional[int]:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        return int(payload["sub"])
+    except (JWTError, KeyError, ValueError):
+        return None
+
+
+def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(_bearer),
     db: Session = Depends(get_db),
 ) -> models.User:
-    try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = int(payload["sub"])
-    except (JWTError, KeyError, ValueError):
+    user_id = _user_id_from_token(credentials.credentials)
+    if user_id is None:
         raise HTTPException(status_code=401, detail="Token inválido o expirado")
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="Usuario no encontrado")
     return user
+
+
+_get_current_user = get_current_user
+
+
+def get_optional_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(_optional_bearer),
+    db: Session = Depends(get_db),
+) -> Optional[models.User]:
+    """Usuario si el token es válido; None si no hay token o no sirve.
+
+    Las rutas públicas no fallan con un token vencido: responden como anónimas.
+    """
+    if not credentials:
+        return None
+    user_id = _user_id_from_token(credentials.credentials)
+    if user_id is None:
+        return None
+    return db.query(models.User).filter(models.User.id == user_id).first()
 
 
 @router.get("/me")

@@ -12,13 +12,42 @@ import prediction_engine as prediction
 
 logger = logging.getLogger(__name__)
 
+# Pronósticos visibles sin sesión por liga: los partidos más próximos.
+FREE_PICKS_PER_LEAGUE = 3
+
+# Campos que revelan el pronóstico; sin sesión se vacían fuera de los gratuitos.
+_LOCKED_FIELDS = ("markets", "ext_markets", "analysis")
+
+
+def lock_beyond_free(matches: list[dict], free: int = FREE_PICKS_PER_LEAGUE) -> list[dict]:
+    """Deja el pronóstico de los `free` partidos más próximos y bloquea el resto.
+
+    El calendario (equipos, fecha, cuotas públicas) se conserva para que el usuario
+    vea qué se pierde. El recorte se hace aquí, no en el front, para que no baste
+    con mirar la respuesta de red.
+    """
+    order = sorted(range(len(matches)), key=lambda i: matches[i].get("date") or "")
+    free_idx = set(order[:free])
+    result = []
+    for i, match in enumerate(matches):
+        if i in free_idx:
+            result.append({**match, "locked": False})
+        else:
+            result.append({**match, **{k: None for k in _LOCKED_FIELDS}, "locked": True})
+    return result
+
+
 def build_live_matches(
     response: Response,
     league_id: int = 140,
     days_ahead: int = DEFAULT_DAYS_AHEAD,
     include_odds: bool = True,
+    unlocked: bool = True,
 ):
-    """Próximos partidos desde football-data.org con predicciones AI reales."""
+    """Próximos partidos desde football-data.org con predicciones AI reales.
+
+    Sin sesión (`unlocked=False`) solo los primeros partidos llevan pronóstico.
+    """
     days_ahead = clamp_days_ahead(days_ahead)
     raw_matches = fetch_upcoming_matches(league_id, days_ahead)
     fetch_meta = get_last_fixtures_fetch_meta()
@@ -150,6 +179,9 @@ def build_live_matches(
             "bookmaker_markets": {"1x2": x12, "totals": totals, "btts": btts_mk},
         })
 
+    if not unlocked:
+        result = lock_beyond_free(result)
+    response.headers["X-Matches-Locked"] = str(sum(1 for m in result if m.get("locked")))
     response.headers["X-Matches-Raw-Count"] = str(len(raw_matches))
     response.headers["X-Matches-Returned"] = str(len(result))
     response.headers["X-Team-State-Loaded"] = str(prediction.team_count() > 0).lower()

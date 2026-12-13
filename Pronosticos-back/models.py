@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, JSON, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, JSON, UniqueConstraint, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -147,6 +147,9 @@ class PublishedPrediction(Base):
     features_source = Column(String(30), nullable=False)
     markets = Column(JSON, nullable=False)
     analysis = Column(String)
+    # Análisis narrativo con IA: se genera una vez por partido bajo demanda y se reutiliza.
+    ai_analysis = Column(Text)
+    ai_analysis_at = Column(DateTime(timezone=True))
     final_home_score = Column(Integer)
     final_away_score = Column(Integer)
     settled_at = Column(DateTime(timezone=True))
