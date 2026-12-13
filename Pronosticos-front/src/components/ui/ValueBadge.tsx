@@ -9,9 +9,13 @@ const STYLE: Record<PickValue['level'], { color: string; bg: string; border: str
 
 /**
  * Etiqueta de valor de un pick; el título muestra el valor esperado exacto.
- * `market` añade el mercado visible ("Alto valor en 1").
+ * `market` añade el mercado visible ("Alto valor en 1"); `marketLabel` lo sustituye por un texto libre.
  */
-export const ValueBadge: React.FC<{ value: PickValue; market?: ValueOutcome }> = ({ value, market }) => {
+export const ValueBadge: React.FC<{ value: PickValue; market?: ValueOutcome; marketLabel?: string }> = ({
+  value,
+  market,
+  marketLabel,
+}) => {
   const s = STYLE[value.level];
   const pct = `${value.ev >= 0 ? '+' : ''}${(value.ev * 100).toFixed(0)} %`;
   return (
@@ -28,7 +32,7 @@ export const ValueBadge: React.FC<{ value: PickValue; market?: ValueOutcome }> =
       title={`Valor esperado ${pct} por unidad según el modelo`}
     >
       {VALUE_LABEL[value.level]}
-      {market ? ` en ${VALUE_MARKET[market]}` : ''}
+      {marketLabel ? ` en ${marketLabel}` : market ? ` en ${VALUE_MARKET[market]}` : ''}
     </span>
   );
 };

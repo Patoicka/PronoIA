@@ -10,7 +10,7 @@ import { humanStageLabel } from '../../lib/stageLabel';
 import { useAuth } from '../../context/useAuth';
 import { AiAnalysis } from './AiAnalysis';
 import { ValueBadge } from './ValueBadge';
-import { matchValues, pickValue } from '../../lib/value';
+import { matchValues, pickValue, type PickValue, type ValueOutcome } from '../../lib/value';
 
 interface MatchModalProps {
   isOpen: boolean;
@@ -18,7 +18,7 @@ interface MatchModalProps {
   match: Match | null;
 }
 
-type TabId = 'summary' | 'goals' | 'team';
+type TabId = 'summary' | 'goals' | 'team' | 'analysis';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -40,16 +40,38 @@ const SectionTitle: React.FC<{ children: React.ReactNode; aside?: React.ReactNod
 
 const Divider = () => <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />;
 
+/** Marca neutra para las opciones que están entre las 3 más probables del modelo. */
+const ProbableTag: React.FC = () => (
+  <span
+    className="inline-flex items-center rounded-full font-semibold whitespace-nowrap"
+    style={{
+      fontSize: 'var(--text-label-size)',
+      padding: '0.0625rem 0.5rem',
+      color: 'var(--text-muted)',
+      border: '1px solid var(--border)',
+      lineHeight: 1.4,
+    }}
+    title="Entre las 3 opciones más probables según el modelo"
+  >
+    Lo más probable
+  </span>
+);
+
 const ProbBar: React.FC<{
   label: string;
   value: number;
   /** Resalta la barra como el lado más probable. */
   strong?: boolean;
   odd?: number;
-}> = ({ label, value, strong = false, odd }) => (
+  probable?: boolean;
+  pickVal?: PickValue | null;
+  market?: ValueOutcome;
+}> = ({ label, value, strong = false, odd, probable, pickVal, market }) => (
   <div>
     <div className="flex justify-between items-baseline gap-3 mb-1.5">
-      <span style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>{label}</span>
+      <span className="min-w-0" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+        {label}
+      </span>
       <span className="flex items-baseline gap-2 flex-shrink-0">
         {odd != null && (
           <span className="text-mono text-meta" title="Cuota de la casa de apuestas">
@@ -70,6 +92,12 @@ const ProbBar: React.FC<{
         style={{ width: `${Math.min(value, 100)}%`, background: strong ? 'var(--pick)' : 'var(--text-dim)' }}
       />
     </div>
+    {(probable || (pickVal && pickVal.level !== 'none')) && (
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        {probable && <ProbableTag />}
+        {pickVal && pickVal.level !== 'none' && <ValueBadge value={pickVal} market={market} />}
+      </div>
+    )}
   </div>
 );
 
@@ -197,51 +225,35 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     };
   }, [isOpen]);
 
-  const suggested = useMemo(() => {
-    if (!match?.multiMarkets) return [];
-    const mm = match.multiMarkets;
+  /**
+   * Las 3 opciones más probables (mismos umbrales de siempre). No se listan aparte:
+   * cada una se marca en la fila de su mercado para no repetir datos, y la que coincide
+   * con el pronóstico ya está destacada en su recuadro.
+   */
+  const probable = useMemo(() => {
+    const mm = match?.multiMarkets;
+    if (!match || !mm) return new Set<string>();
     const ext = match.extMarkets;
-    const tr = match.totalsRaw;
-    const bets: { label: string; desc: string; prob: number; odd?: number }[] = [];
-    const addIf = (cond: boolean, b: (typeof bets)[0]) => {
-      if (cond) bets.push(b);
-    };
-
-    addIf(mm.win1 >= 60, {
-      label: `Gana ${match.home}`,
-      desc: '1',
-      prob: mm.win1,
-      odd: match.oddsRaw?.home,
-    });
-    addIf(mm.win2 >= 60, {
-      label: `Gana ${match.away}`,
-      desc: '2',
-      prob: mm.win2,
-      odd: match.oddsRaw?.away,
-    });
-    addIf(mm.over25 >= 55, {
-      label: 'Más de 2.5 goles',
-      desc: 'Over 2.5',
-      prob: mm.over25,
-      odd: tr?.odd_over25,
-    });
-    addIf(mm.dc1x >= 80, { label: `${match.home} o Empate`, desc: 'DC 1X', prob: mm.dc1x });
-    addIf(mm.dcx2 >= 80, { label: `${match.away} o Empate`, desc: 'DC X2', prob: mm.dcx2 });
-    if (ext) {
-      addIf(ext.goals_home_over05 >= 85, {
-        label: `${match.home} marca`,
-        desc: '+0.5',
-        prob: ext.goals_home_over05,
-        odd: ext.odd_gh_over05,
-      });
-      addIf(ext.goals_away_over05 >= 85, {
-        label: `${match.away} marca`,
-        desc: '+0.5',
-        prob: ext.goals_away_over05,
-        odd: ext.odd_ga_over05,
-      });
-    }
-    return bets.sort((a, b) => b.prob - a.prob).slice(0, 3);
+    const cands: { key: string; prob: number; ok: boolean }[] = [
+      { key: '1', prob: mm.win1, ok: mm.win1 >= 60 },
+      { key: '2', prob: mm.win2, ok: mm.win2 >= 60 },
+      { key: 'over25', prob: mm.over25, ok: mm.over25 >= 55 },
+      { key: 'dc1x', prob: mm.dc1x, ok: mm.dc1x >= 80 },
+      { key: 'dcx2', prob: mm.dcx2, ok: mm.dcx2 >= 80 },
+      ...(ext
+        ? [
+            { key: 'home05', prob: ext.goals_home_over05, ok: ext.goals_home_over05 >= 85 },
+            { key: 'away05', prob: ext.goals_away_over05, ok: ext.goals_away_over05 >= 85 },
+          ]
+        : []),
+    ];
+    return new Set(
+      cands
+        .filter((c) => c.ok)
+        .sort((a, b) => b.prob - a.prob)
+        .slice(0, 3)
+        .map((c) => c.key),
+    );
   }, [match]);
 
   if (!isOpen || !match) return null;
@@ -274,10 +286,15 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
       ? ` · Jornada ${match.matchday}`
       : '';
 
+  const hasProjections = !!(match.homePred && match.awayPred);
+  const showAnalysis = !!((user && match.id != null) || match.analysis || match.contextSummary);
+
+  // Pestañas según los datos: Goles solo con datos ampliados (si solo hay +2.5 va en Resumen).
   const tabs: { id: TabId; label: string; show: boolean }[] = [
     { id: 'summary', label: 'Resumen', show: true },
-    { id: 'goals', label: 'Goles', show: !!mm },
-    { id: 'team', label: 'Equipos', show: !!(ext || (match.homePred && match.awayPred)) },
+    { id: 'goals', label: 'Goles', show: !!(mm && ext) },
+    { id: 'team', label: 'Equipos', show: hasProjections },
+    { id: 'analysis', label: 'Análisis', show: showAnalysis },
   ];
   const visibleTabs = match.locked ? [] : tabs.filter((t) => t.show);
   const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : 'summary';
@@ -301,8 +318,6 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     requestAnimationFrame(() => document.getElementById(`match-tab-${visibleTabs[next].id}`)?.focus());
   };
 
-  const showAnalysis = !!((user && match.id != null) || match.analysis || match.contextSummary);
-
   const outcomeCells: { key: '1' | 'X' | '2'; label: string; value: number; odd?: number }[] = mm
     ? [
         { key: '1', label: match.home, value: mm.win1, odd: match.oddsRaw?.home },
@@ -310,6 +325,41 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
         { key: '2', label: match.away, value: mm.win2, odd: match.oddsRaw?.away },
       ]
     : [];
+
+  const oddsSource = match.oddsRaw?.bookmaker ? (
+    <p className="text-meta" style={{ color: 'var(--text-dim)' }}>
+      Cuotas de {match.oddsRaw.bookmaker}.
+    </p>
+  ) : null;
+
+  const teamGoalRows = ext
+    ? ([
+        { label: '+0.5', hp: ext.goals_home_over05, ho: ext.odd_gh_over05, ap: ext.goals_away_over05, ao: ext.odd_ga_over05, hk: 'home05', ak: 'away05' },
+        { label: '+1.5', hp: ext.goals_home_over15, ho: ext.odd_gh_over15, ap: ext.goals_away_over15, ao: ext.odd_ga_over15, hk: '', ak: '' },
+        { label: '+2.5', hp: ext.goals_home_over25, ho: ext.odd_gh_over25, ap: ext.goals_away_over25, ao: ext.odd_ga_over25, hk: '', ak: '' },
+      ] as const)
+    : [];
+
+  /** Notas de una fila de goles por equipo (lo más probable y valor), bajo la fila para no apretar las celdas. */
+  const teamRowNotes = (row: (typeof teamGoalRows)[number]) =>
+    [
+      { team: match.home, key: row.hk, prob: row.hp, odd: row.ho },
+      { team: match.away, key: row.ak, prob: row.ap, odd: row.ao },
+    ].map((t) => {
+      const v = pickValue(t.prob, t.odd ?? undefined);
+      const isProbable = !!t.key && probable.has(t.key);
+      const hasValue = !!v && v.level !== 'none';
+      if (!isProbable && !hasValue) return null;
+      return (
+        <p key={t.team} className="flex flex-wrap items-center gap-1.5 mt-2 text-meta">
+          <span className="min-w-0 truncate" style={{ color: 'var(--text-muted)' }}>
+            {t.team} {row.label}:
+          </span>
+          {isProbable && <ProbableTag />}
+          {hasValue && v && <ValueBadge value={v} marketLabel={`${row.label} goles`} />}
+        </p>
+      );
+    });
 
   const dialog = (
     <div className="match-dialog-overlay" onClick={onClose} role="presentation">
@@ -343,7 +393,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
             </button>
           </div>
 
-          <div className="grid items-start gap-2 mt-3" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}>
+          <div className="match-dialog-teams grid items-start gap-2 mt-3" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}>
             {[{ name: match.home, logo: match.homeLogo }, null, { name: match.away, logo: match.awayLogo }].map((t, i) =>
               t ? (
                 <div key={i} className="flex flex-col items-center gap-1.5 min-w-0 text-center">
@@ -436,14 +486,14 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
             <>
               {pick && (
                 <div
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 rounded-[var(--radius-lg)]"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5 sm:py-4 rounded-[var(--radius-lg)]"
                   style={{ background: 'var(--pick-strong)', color: 'var(--pick-fg)' }}
                 >
                   <div className="min-w-0">
                     <p className="text-eyebrow" style={{ color: 'var(--pick-fg-muted)' }}>
                       Pronóstico del modelo
                     </p>
-                    <p className="font-semibold mt-1 leading-snug" style={{ fontSize: '1.125rem' }}>
+                    <p className="font-semibold mt-1 leading-snug" style={{ fontSize: 'var(--md-pick-title)' }}>
                       {pick.label}
                     </p>
                     {(pick.odd != null || pickVal) && (
@@ -453,13 +503,13 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                             cuota {pick.odd.toFixed(2)}
                           </span>
                         )}
-                        {pickVal && <ValueBadge value={pickVal} />}
+                        {pickVal && <ValueBadge value={pickVal} market={pick.code as ValueOutcome} />}
                       </p>
                     )}
                   </div>
-                  <p className="text-mono font-bold leading-none" style={{ fontSize: '2.375rem' }}>
+                  <p className="text-mono font-bold leading-none" style={{ fontSize: 'var(--md-pick-pct)' }}>
                     {pick.prob.toFixed(1)}
-                    <span style={{ fontSize: '1.125rem' }}>%</span>
+                    <span style={{ fontSize: '0.5em' }}>%</span>
                   </p>
                 </div>
               )}
@@ -475,14 +525,14 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                   >
                     Resultado final
                   </SectionTitle>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     {outcomeCells.map(({ key, label, value, odd }) => {
                       const active = topOutcome === key;
                       const outcomeValue = values[key];
                       return (
                         <div
                           key={key}
-                          className="flex flex-col justify-between gap-1.5 px-2.5 py-2.5 rounded-[var(--radius-md)] min-w-0"
+                          className="flex flex-col justify-between gap-1.5 px-2.5 py-2.5 sm:px-3.5 sm:py-3 rounded-[var(--radius-md)] min-w-0"
                           style={{
                             background: active ? 'var(--pick-soft)' : 'var(--surface)',
                             border: `1px solid ${active ? 'var(--pick)' : 'var(--border)'}`,
@@ -494,8 +544,8 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                           >
                             {label}
                           </span>
-                          <span className="flex items-baseline justify-between gap-1">
-                            <span className="text-mono font-bold" style={{ fontSize: '1.125rem', color: 'var(--text)' }}>
+                          <span className="flex items-baseline justify-between gap-1 flex-wrap">
+                            <span className="text-mono font-bold" style={{ fontSize: 'var(--md-cell-pct)', color: 'var(--text)' }}>
                               {value.toFixed(1)}%
                             </span>
                             {odd != null && (
@@ -512,7 +562,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                           </span>
                           {outcomeValue && outcomeValue.level !== 'none' && (
                             <span className="mt-0.5">
-                              <ValueBadge value={outcomeValue} />
+                              <ValueBadge value={outcomeValue} market={key} />
                             </span>
                           )}
                         </div>
@@ -530,192 +580,157 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
               {mm && (
                 <>
                   <Divider />
-                  <section className="flex flex-col gap-3">
-                    <SectionTitle>Gana o empata</SectionTitle>
-                    <ProbBar label={`${match.home} o empate`} value={mm.dc1x} strong={mm.dc1x >= mm.dcx2} />
-                    <ProbBar label={`${match.away} o empate`} value={mm.dcx2} strong={mm.dcx2 > mm.dc1x} />
-                    <Hint>
-                      El equipo no pierde: gana o empata. Las dos opciones incluyen el empate, por eso
-                      juntas suman más de 100 %.
-                    </Hint>
-                  </section>
+                  {/* Escritorio: dos columnas; si falta una, la otra ocupa el ancho */}
+                  <div className="match-dialog-split">
+                    <section className="flex flex-col gap-3">
+                      <SectionTitle>Gana o empata</SectionTitle>
+                      <ProbBar
+                        label={`${match.home} o empate`}
+                        value={mm.dc1x}
+                        strong={mm.dc1x >= mm.dcx2}
+                        probable={probable.has('dc1x')}
+                      />
+                      <ProbBar
+                        label={`${match.away} o empate`}
+                        value={mm.dcx2}
+                        strong={mm.dcx2 > mm.dc1x}
+                        probable={probable.has('dcx2')}
+                      />
+                      <Hint>
+                        El equipo no pierde: gana o empata. Las dos opciones incluyen el empate, por eso
+                        juntas suman más de 100 %.
+                      </Hint>
+                    </section>
+
+                    {!ext && (
+                      <section className="flex flex-col gap-3">
+                        <SectionTitle aside={tr ? <span className="badge-soft">Con cuotas reales</span> : undefined}>
+                          Goles en el partido
+                        </SectionTitle>
+                        <ProbBar
+                          label="Más de 2.5 goles"
+                          value={mm.over25}
+                          odd={tr?.odd_over25}
+                          strong={mm.over25 >= 50}
+                          probable={probable.has('over25')}
+                          pickVal={values.over25}
+                          market="over25"
+                        />
+                        <Hint>«Más de 2.5 goles» significa 3 o más goles entre los dos equipos.</Hint>
+                      </section>
+                    )}
+                  </div>
                 </>
               )}
 
-              {suggested.length > 0 && (
-                <>
-                  <Divider />
-                  <section className="flex flex-col gap-2">
-                    <SectionTitle>Lo más probable según el modelo</SectionTitle>
-                    <ul className="flex flex-col">
-                      {suggested.map((bet, i) => {
-                        const betValue = pickValue(bet.prob, bet.odd);
-                        return (
-                          <li
-                            key={i}
-                            className="flex items-center justify-between gap-3 py-2"
-                            style={{ borderTop: i ? '1px solid var(--line)' : undefined }}
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate font-medium" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
-                                {bet.label}
-                              </span>
-                              <span className="text-meta text-mono">
-                                {bet.prob.toFixed(1)}%
-                                {bet.odd != null ? ` · cuota ${bet.odd.toFixed(2)}` : ''}
-                              </span>
-                            </span>
-                            {betValue && betValue.level !== 'none' && <ValueBadge value={betValue} />}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                </>
-              )}
-
-              {showAnalysis && (
-                <>
-                  <Divider />
-                  <AiAnalysis matchId={match.id} fallback={match.analysis || match.contextSummary} />
-                </>
-              )}
-
-              {match.oddsRaw && (
-                <p className="text-meta" style={{ color: 'var(--text-dim)' }}>
-                  Cuotas de {match.oddsRaw.bookmaker}.
-                </p>
-              )}
+              {oddsSource}
             </>
           )}
 
-          {!match.locked && activeTab === 'goals' && mm && (
+          {!match.locked && activeTab === 'goals' && mm && ext && (
             <>
-              <section className="flex flex-col gap-3">
-                <SectionTitle aside={tr ? <span className="badge-soft">Con cuotas reales</span> : undefined}>
-                  Goles en el partido
-                </SectionTitle>
-                <ProbBar label="Más de 2.5 goles" value={mm.over25} odd={tr?.odd_over25} strong={mm.over25 >= 50} />
-                {ext && (
-                  <ProbBar label="Más de 3.5 goles" value={ext.goals_over35} odd={tr?.odd_over35} strong={ext.goals_over35 >= 50} />
-                )}
-                <Hint>«Más de 2.5 goles» significa 3 o más goles entre los dos equipos.</Hint>
-              </section>
-
-              {ext && (
-                <>
-                  <Divider />
-                  <section className="flex flex-col gap-3">
-                    <SectionTitle>Goles por equipo</SectionTitle>
-                    <div className="overflow-hidden rounded-[var(--radius-md)]" style={{ border: '1px solid var(--border)' }}>
-                      <div className="grid grid-cols-[1fr_52px_1fr] px-3 py-2.5 gap-2" style={{ background: 'var(--surface-band)' }}>
-                        <div className="min-w-0">
-                          <p className="font-semibold truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
-                            {match.home}
-                          </p>
-                          <p className="text-meta">
-                            xG <span className="text-mono font-semibold" style={{ color: 'var(--text)' }}>{ext.xg_home}</span>
-                          </p>
-                        </div>
-                        <div />
-                        <div className="text-right min-w-0">
-                          <p className="font-semibold truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
-                            {match.away}
-                          </p>
-                          <p className="text-meta">
-                            xG <span className="text-mono font-semibold" style={{ color: 'var(--text)' }}>{ext.xg_away}</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      {(
-                        [
-                          { label: '+0.5', hp: ext.goals_home_over05, ho: ext.odd_gh_over05, ap: ext.goals_away_over05, ao: ext.odd_ga_over05 },
-                          { label: '+1.5', hp: ext.goals_home_over15, ho: ext.odd_gh_over15, ap: ext.goals_away_over15, ao: ext.odd_ga_over15 },
-                          { label: '+2.5', hp: ext.goals_home_over25, ho: ext.odd_gh_over25, ap: ext.goals_away_over25, ao: ext.odd_ga_over25 },
-                        ] as const
-                      ).map((row) => (
-                        <div key={row.label} className="px-3 py-2.5" style={{ borderTop: '1px solid var(--line)' }}>
-                          <div className="grid grid-cols-[1fr_52px_1fr] gap-2 items-center mb-1.5">
-                            <div className="text-right">
-                              <span className="font-semibold text-mono" style={{ color: 'var(--text)' }}>{row.hp.toFixed(1)}%</span>
-                              {row.ho != null && (
-                                <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">{row.ho.toFixed(2)}</span>
-                              )}
-                            </div>
-                            <div className="flex justify-center">
-                              <span className="badge-soft">{row.label}</span>
-                            </div>
-                            <div>
-                              <span className="font-semibold text-mono" style={{ color: 'var(--text)' }}>{row.ap.toFixed(1)}%</span>
-                              {row.ao != null && (
-                                <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">{row.ao.toFixed(2)}</span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-[1fr_52px_1fr] gap-2">
-                            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track)', transform: 'scaleX(-1)' }}>
-                              <div className="h-full rounded-full" style={{ width: `${Math.min(row.hp, 100)}%`, background: row.hp >= row.ap ? 'var(--pick)' : 'var(--text-dim)' }} />
-                            </div>
-                            <div />
-                            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track)' }}>
-                              <div className="h-full rounded-full" style={{ width: `${Math.min(row.ap, 100)}%`, background: row.ap > row.hp ? 'var(--pick)' : 'var(--text-dim)' }} />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <Hint>
-                      +0.5 = marca al menos 1 gol; +1.5 = al menos 2; +2.5 = al menos 3. xG son los
-                      goles esperados según la calidad de sus ocasiones.
-                    </Hint>
-                  </section>
-                </>
-              )}
-            </>
-          )}
-
-          {!match.locked && activeTab === 'team' && (
-            <>
-              {match.homePred && match.awayPred && (
+              <div className="match-dialog-split">
                 <section className="flex flex-col gap-3">
-                  <SectionTitle>Proyecciones del modelo</SectionTitle>
-                  <CompareRow label="xG" left={match.homePred.expectedGoals} right={match.awayPred.expectedGoals} format={(v) => v.toFixed(1)} />
-                  <CompareRow label="Posesión" left={match.homePred.possession} right={match.awayPred.possession} format={(v) => `${v}%`} />
-                  <CompareRow label="Tiros" left={match.homePred.shots} right={match.awayPred.shots} format={(v) => `${v}`} />
+                  <SectionTitle aside={tr ? <span className="badge-soft">Con cuotas reales</span> : undefined}>
+                    Goles en el partido
+                  </SectionTitle>
+                  <ProbBar
+                    label="Más de 2.5 goles"
+                    value={mm.over25}
+                    odd={tr?.odd_over25}
+                    strong={mm.over25 >= 50}
+                    probable={probable.has('over25')}
+                    pickVal={values.over25}
+                    market="over25"
+                  />
+                  <ProbBar
+                    label="Más de 3.5 goles"
+                    value={ext.goals_over35}
+                    odd={tr?.odd_over35}
+                    strong={ext.goals_over35 >= 50}
+                  />
+                  <Hint>«Más de 2.5 goles» significa 3 o más goles entre los dos equipos.</Hint>
                 </section>
-              )}
-              {!match.homePred && !ext && (
-                <div className="empty-state">
-                  <p className="text-meta">No hay proyecciones de equipo para este partido.</p>
-                </div>
-              )}
-              {ext && !match.homePred && (
+
                 <section className="flex flex-col gap-3">
-                  <SectionTitle>Goles esperados (xG)</SectionTitle>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { name: match.home, xg: ext.xg_home, lead: ext.xg_home >= ext.xg_away },
-                      { name: match.away, xg: ext.xg_away, lead: ext.xg_away > ext.xg_home },
-                    ].map((t) => (
-                      <div
-                        key={t.name}
-                        className="px-3 py-3 text-center rounded-[var(--radius-md)] min-w-0"
-                        style={{
-                          background: t.lead ? 'var(--pick-soft)' : 'var(--surface-2)',
-                          border: `1px solid ${t.lead ? 'var(--pick)' : 'var(--line)'}`,
-                        }}
-                      >
-                        <p className="text-meta mb-1 truncate">{t.name}</p>
-                        <p className="font-bold text-mono" style={{ fontSize: '1.25rem', color: 'var(--text)' }}>
-                          {t.xg}
+                  <SectionTitle>Goles por equipo</SectionTitle>
+                  <div className="overflow-hidden rounded-[var(--radius-md)]" style={{ border: '1px solid var(--border)' }}>
+                    <div className="grid grid-cols-[1fr_52px_1fr] px-3 py-2.5 gap-2" style={{ background: 'var(--surface-band)' }}>
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+                          {match.home}
                         </p>
+                        <p className="text-meta">
+                          xG <span className="text-mono font-semibold" style={{ color: 'var(--text)' }}>{ext.xg_home}</span>
+                        </p>
+                      </div>
+                      <div />
+                      <div className="text-right min-w-0">
+                        <p className="font-semibold truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+                          {match.away}
+                        </p>
+                        <p className="text-meta">
+                          xG <span className="text-mono font-semibold" style={{ color: 'var(--text)' }}>{ext.xg_away}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {teamGoalRows.map((row) => (
+                      <div key={row.label} className="px-3 py-2.5" style={{ borderTop: '1px solid var(--line)' }}>
+                        <div className="grid grid-cols-[1fr_52px_1fr] gap-2 items-center mb-1.5">
+                          <div className="text-right">
+                            <span className="font-semibold text-mono" style={{ color: 'var(--text)' }}>{row.hp.toFixed(1)}%</span>
+                            {row.ho != null && (
+                              <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">{row.ho.toFixed(2)}</span>
+                            )}
+                          </div>
+                          <div className="flex justify-center">
+                            <span className="badge-soft">{row.label}</span>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-mono" style={{ color: 'var(--text)' }}>{row.ap.toFixed(1)}%</span>
+                            {row.ao != null && (
+                              <span className="text-meta text-mono ml-1.5" title="Cuota de la casa de apuestas">{row.ao.toFixed(2)}</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-[1fr_52px_1fr] gap-2">
+                          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track)', transform: 'scaleX(-1)' }}>
+                            <div className="h-full rounded-full" style={{ width: `${Math.min(row.hp, 100)}%`, background: row.hp >= row.ap ? 'var(--pick)' : 'var(--text-dim)' }} />
+                          </div>
+                          <div />
+                          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track)' }}>
+                            <div className="h-full rounded-full" style={{ width: `${Math.min(row.ap, 100)}%`, background: row.ap > row.hp ? 'var(--pick)' : 'var(--text-dim)' }} />
+                          </div>
+                        </div>
+                        {teamRowNotes(row)}
                       </div>
                     ))}
                   </div>
+                  <Hint>
+                    +0.5 = marca al menos 1 gol; +1.5 = al menos 2; +2.5 = al menos 3. xG son los
+                    goles esperados según la calidad de sus ocasiones.
+                  </Hint>
                 </section>
-              )}
+              </div>
+              {oddsSource}
             </>
+          )}
+
+          {!match.locked && activeTab === 'team' && match.homePred && match.awayPred && (
+            <section className="flex flex-col gap-3">
+              <SectionTitle>Proyecciones del modelo</SectionTitle>
+              <div className="match-dialog-grid">
+                <CompareRow label="xG" left={match.homePred.expectedGoals} right={match.awayPred.expectedGoals} format={(v) => v.toFixed(1)} />
+                <CompareRow label="Posesión" left={match.homePred.possession} right={match.awayPred.possession} format={(v) => `${v}%`} />
+                <CompareRow label="Tiros" left={match.homePred.shots} right={match.awayPred.shots} format={(v) => `${v}`} />
+              </div>
+            </section>
+          )}
+
+          {/* El análisis solo se pide al abrir esta pestaña (regla de gasto de IA) */}
+          {!match.locked && activeTab === 'analysis' && (
+            <AiAnalysis matchId={match.id} fallback={match.analysis || match.contextSummary} />
           )}
         </div>
       </div>

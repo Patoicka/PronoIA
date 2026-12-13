@@ -1258,15 +1258,17 @@ select:disabled {
     inset: 0;
     z-index: 1000;
     display: grid;
-    place-items: center;
-    padding: 1rem;
+    /* Anclado arriba: al cambiar de pestaña la cabecera no se mueve y el alto
+       se ajusta al contenido, sin huecos para igualar pestañas */
+    place-items: start center;
+    padding: max(1rem, 5dvh) 1rem 1rem;
     overflow: hidden;
     background: var(--overlay);
   }
 
   .match-dialog-panel {
-    width: min(100%, 31.25rem); /* 500px */
-    max-height: calc(100dvh - 2rem);
+    width: min(100%, 52rem); /* 832px: espacio para nombres, probabilidades y análisis */
+    max-height: min(90dvh, 56rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1276,11 +1278,53 @@ select:disabled {
     border-radius: 1.125rem;
     box-shadow: var(--shadow-modal);
   }
-  /* Alto mínimo moderado: evita saltos bruscos entre pestañas sin dejar un gran hueco */
-  @media (min-width: 640px) {
+
+  /* Escala propia del modal: en móvil se reduce sin tocar la tipografía del sitio */
+  .match-dialog-panel {
+    --md-pick-pct: 2.375rem;   /* 38px */
+    --md-pick-title: 1.125rem; /* 18px */
+    --md-cell-pct: 1.125rem;   /* 18px */
+  }
+  @media (max-width: 639px) {
     .match-dialog-panel {
-      min-height: min(36rem, calc(100dvh - 2rem));
+      --text-read-size: 0.9375rem;    /* 15px: nombres y lectura */
+      --text-control-size: 0.875rem;  /* 14px */
+      --text-meta-size: 0.78125rem;   /* 12.5px */
+      --md-pick-pct: 1.9375rem;       /* 31px */
+      --md-pick-title: 1.03125rem;    /* 16.5px */
+      --md-cell-pct: 1rem;            /* 16px */
     }
+  }
+
+  /* Dos columnas en escritorio; una sola sección ocupa todo el ancho */
+  .match-dialog-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 800px) {
+    .match-dialog-split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .match-dialog-split > :only-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .match-dialog-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  @media (min-width: 800px) {
+    .match-dialog-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .match-dialog-teams {
+    max-width: 40rem;
+    margin-inline: auto;
   }
 
   .match-dialog-body {
@@ -1290,6 +1334,12 @@ select:disabled {
     overscroll-behavior: contain;
     padding: 1.125rem 1.375rem 1.25rem;
     -webkit-overflow-scrolling: touch;
+  }
+
+  @media (min-width: 768px) {
+    .match-dialog-body {
+      padding: 1.5rem 2rem 1.75rem;
+    }
   }
 
   /* Móvil: hoja a pantalla completa con áreas seguras */
