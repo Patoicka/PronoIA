@@ -9,6 +9,8 @@ import { LeagueMark } from './LeagueMark';
 import { humanStageLabel } from '../../lib/stageLabel';
 import { useAuth } from '../../context/useAuth';
 import { AiAnalysis } from './AiAnalysis';
+import { ValueBadge } from './ValueBadge';
+import { matchValues, pickValue } from '../../lib/value';
 
 interface MatchModalProps {
   isOpen: boolean;
@@ -129,7 +131,7 @@ export const MatchModal: React.FC<MatchModalProps> = (props) =>
   props.isOpen && props.match ? <OpenMatchModal {...props} /> : null;
 
 const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) => {
-  const { openAuth } = useAuth();
+  const { user, openAuth } = useAuth();
   const [tab, setTab] = useState<TabId>('1x2');
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -242,6 +244,9 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
   const tr = match.totalsRaw;
   const pick = pickMeta(match);
   const topOutcome = mm ? uniqueTopPick(mm) : null;
+  const values = matchValues(match);
+  const pickVal = pick ? values[pick.code as '1' | 'X' | '2'] : undefined;
+  const hasValues = Object.keys(values).length > 0;
 
   const matchDate = match.sortDate ? new Date(match.sortDate) : null;
   const dateStr = matchDate
@@ -269,7 +274,8 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     {
       id: 'analysis',
       label: 'Análisis',
-      show: !!(match.id != null || match.analysis || match.contextSummary || suggested.length),
+      // Con sesión siempre hay análisis que pedir; sin ella, solo si hay resumen o picks.
+      show: !!((user && match.id != null) || match.analysis || match.contextSummary || suggested.length),
     },
   ];
   const visibleTabs = match.locked ? [] : tabs.filter((t) => t.show);
@@ -397,6 +403,11 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                       cuota {pick.odd.toFixed(2)}
                     </p>
                   )}
+                  {pickVal && (
+                    <div className="mt-1">
+                      <ValueBadge value={pickVal} />
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -494,6 +505,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                   ]
                 ).map(({ key, label, value }) => {
                   const active = topOutcome === key;
+                  const outcomeValue = values[key];
                   return (
                     <div
                       key={key}
@@ -522,10 +534,21 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                       >
                         {value.toFixed(1)}%
                       </p>
+                      {outcomeValue && (
+                        <div className="mt-1.5">
+                          <ValueBadge value={outcomeValue} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
+              {hasValues && (
+                <Hint>
+                  El valor compara nuestra probabilidad con la cuota: hay valor cuando la cuota paga
+                  más de lo que el modelo considera justo. Es una estimación, no una garantía.
+                </Hint>
+              )}
               {match.oddsRaw ? (
                 <p className="text-meta text-center" style={{ color: 'var(--text-muted)' }}>
                   Cuotas de {match.oddsRaw.bookmaker}: local {match.oddsRaw.home.toFixed(2)} · empate {match.oddsRaw.draw.toFixed(2)} · visita {match.oddsRaw.away.toFixed(2)}
@@ -535,7 +558,10 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
               <h4 className="text-meta uppercase tracking-wider font-bold" style={{ color: 'var(--text-muted)' }}>
                 Gana o empata
               </h4>
-              <Hint>El equipo no pierde: cubre dos de los tres resultados posibles.</Hint>
+              <Hint>
+                El equipo no pierde: gana o empata. Las dos opciones incluyen el empate, por eso
+                juntas suman más de 100 %.
+              </Hint>
               <div className="stack-dense">
                 <ProbBar label={`${match.home} o Empate`} value={mm.dc1x} color="var(--success)" />
                 <ProbBar label={`${match.away} o Empate`} value={mm.dcx2} color="var(--success)" />
@@ -754,12 +780,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                   </h4>
                   <div className="stack-dense">
                     {suggested.map((bet, i) => {
-                      const conf =
-                        bet.prob >= 75
-                          ? { label: 'Alta', color: 'var(--success)', bg: 'var(--success-bg)' }
-                          : bet.prob >= 60
-                            ? { label: 'Media', color: 'var(--accent)', bg: 'var(--accent-bg)' }
-                            : { label: 'Moderada', color: 'var(--text-muted)', bg: 'var(--surface2)' };
+                      const betValue = pickValue(bet.prob, bet.odd);
                       return (
                         <div
                           key={i}
@@ -785,36 +806,11 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                               {bet.odd != null ? ` · cuota ${bet.odd.toFixed(2)}` : ''}
                             </p>
                           </div>
-                          <span
-                            className="text-mono font-bold px-2 py-0.5 rounded-full flex-shrink-0"
-                            style={{
-                              fontSize: 'var(--text-label-size)',
-                              background: conf.bg,
-                              color: conf.color,
-                            }}
-                          >
-                            {conf.label}
-                          </span>
+                          {betValue && <ValueBadge value={betValue} />}
                         </div>
                       );
                     })}
                   </div>
-                  <p
-                    className="text-meta"
-                    role="note"
-                    style={{
-                      color: 'var(--text-muted)',
-                      background: 'var(--surface2)',
-                      border: '1px dashed var(--border)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '0.6rem 0.75rem',
-                      lineHeight: 1.45,
-                    }}
-                  >
-                    Son probabilidades estimadas, no garantías: incluso un 80 % falla 1 de cada 5
-                    veces. Si apuestas, hazlo solo si eres mayor de edad y con dinero que puedas
-                    permitirte perder.
-                  </p>
                 </>
               )}
 

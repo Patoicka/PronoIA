@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { apiUrl } from '../../lib/api';
+import { Link } from 'react-router-dom';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -56,7 +57,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [showRegPass, setShowRegPass] = useState(false);
-  const [isAdult, setIsAdult] = useState(false);
+  const [acceptsPolicies, setAcceptsPolicies] = useState(false);
   /** El registro falló porque el correo ya existe: se ofrece iniciar sesión. */
   const [emailTaken, setEmailTaken] = useState(false);
 
@@ -154,8 +155,8 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (isRegister && !isAdult) {
-      setError('Confirma que eres mayor de 18 años para crear la cuenta');
+    if (isRegister && !acceptsPolicies) {
+      setError('Acepta las Políticas para crear la cuenta');
       return;
     }
 
@@ -167,7 +168,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
             nombres: registerForm.nombres,
             correo: registerForm.correo,
             password: registerForm.password,
-            mayor_de_edad: isAdult,
+            acepta_politicas: acceptsPolicies,
           }
         : { correo: loginForm.correo, password: loginForm.password };
 
@@ -314,15 +315,25 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                 <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: 'var(--text-muted)' }}>
                   <input
                     type="checkbox"
-                    name="reg_mayor_edad"
-                    checked={isAdult}
-                    onChange={(e) => setIsAdult(e.target.checked)}
+                    name="reg_politicas"
+                    checked={acceptsPolicies}
+                    onChange={(e) => setAcceptsPolicies(e.target.checked)}
                     required
                     className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--accent)]"
                   />
                   <span>
-                    Soy mayor de 18 años. Entiendo que los pronósticos son probabilidades, no
-                    garantías.
+                    Soy mayor de 18 años y acepto las{' '}
+                    {/* Pestaña nueva: el formulario y el partido abierto no se pierden. */}
+                    <Link
+                      to="/politicas"
+                      target="_blank"
+                      rel="noopener"
+                      className="font-semibold underline"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      Políticas
+                    </Link>
+                    .
                   </span>
                 </label>
               </>

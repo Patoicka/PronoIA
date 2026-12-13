@@ -3,6 +3,15 @@ import { ChevronRight, Lock } from 'lucide-react';
 import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
+import { ValueBadge } from './ValueBadge';
+import { bestValue, type ValueOutcome } from '../../lib/value';
+
+const OUTCOME_SHORT: Record<ValueOutcome, string> = {
+  '1': 'Local',
+  X: 'Empate',
+  '2': 'Visita',
+  over25: '+2.5 goles',
+};
 
 interface MatchCardProps {
   match: Match;
@@ -54,7 +63,11 @@ const ProbCell: React.FC<{ label: string; value: number; active: boolean }> = ({
 
 /** Pronóstico reservado a usuarios con sesión: se ve que existe, no su valor. */
 const LockedPick: React.FC<{ align: 'end' | 'center' }> = ({ align }) => (
-  <div className={`flex flex-col gap-1 ${align === 'end' ? 'items-end' : 'items-center'}`}>
+  <div
+    className={`flex flex-col gap-1 ${align === 'end' ? 'items-end' : 'items-center'}`}
+    title="Pronóstico disponible con cuenta gratis"
+  >
+    <span className="sr-only">Pronóstico disponible con cuenta gratis</span>
     <div className="flex gap-1.5" aria-hidden>
       {['Local', 'Empate', 'Visita'].map((label) => (
         <div
@@ -76,9 +89,6 @@ const LockedPick: React.FC<{ align: 'end' | 'center' }> = ({ align }) => (
         </div>
       ))}
     </div>
-    <p className="text-meta font-semibold" style={{ color: 'var(--accent)' }}>
-      Crea una cuenta gratis para verlo
-    </p>
   </div>
 );
 
@@ -108,6 +118,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 }) => {
   const mm = match.multiMarkets;
   const top = mm ? uniqueTopPick(mm) : null;
+  const value = bestValue(match);
+  const valueBadge = value ? <ValueBadge value={value.value} suffix={OUTCOME_SHORT[value.outcome]} /> : null;
   const time = formatTime(match.sortDate, match.time);
   const briefDate = hideDateInMeta ? '' : formatBriefDate(match.sortDate);
 
@@ -175,12 +187,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
         <div className="min-w-0 flex items-center justify-end gap-2">
           <div className="min-w-0 flex-1">
-            <p
-              className="uppercase font-semibold tracking-wide mb-1 text-right"
-              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
-            >
-              Nuestra predicción
-            </p>
+            <div className="flex items-center justify-end gap-2 mb-1">
+              {valueBadge}
+              <p
+                className="uppercase font-semibold tracking-wide text-right"
+                style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
+              >
+                Nuestra predicción
+              </p>
+            </div>
             {mm ? (
               <div className="flex gap-1.5 justify-end">
                 <ProbCell label="Local" value={mm.win1} active={top === '1'} />
@@ -255,12 +270,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
         {mm ? (
           <div>
-            <p
-              className="uppercase font-semibold tracking-wide mb-1.5 text-center"
-              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
-            >
-              Nuestra predicción
-            </p>
+            <div className="flex items-center justify-center gap-2 mb-1.5">
+              <p
+                className="uppercase font-semibold tracking-wide text-center"
+                style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
+              >
+                Nuestra predicción
+              </p>
+              {valueBadge}
+            </div>
             <div className="flex gap-1.5 justify-center">
               <ProbCell label="Local" value={mm.win1} active={top === '1'} />
               <ProbCell label="Empate" value={mm.draw} active={top === 'X'} />

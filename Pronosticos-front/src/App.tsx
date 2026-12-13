@@ -8,6 +8,7 @@ import { Leagues } from './pages/Leagues';
 import { Profile } from './pages/Profile';
 import { Results } from './pages/Results';
 import { NotFound } from './pages/NotFound';
+import { Policies } from './pages/Policies';
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
             <Route path="metodologia" element={<Methodology />} />
             <Route path="leagues" element={<Leagues />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="politicas" element={<Policies />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

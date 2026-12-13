@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 
 export const Layout: React.FC = () => {
@@ -17,9 +17,10 @@ export const Layout: React.FC = () => {
         <Outlet />
         <footer className="app-footer" role="contentinfo">
           <p>
-            Kronos publica estimaciones estadísticas, no consejos de apuesta. Ningún modelo acierta
-            siempre. Si apuestas, hazlo solo si eres mayor de edad y con dinero que puedas
-            permitirte perder.
+            Kronos publica estimaciones estadísticas, no consejos de apuesta.{' '}
+            <Link to="/politicas" className="underline focus-ring rounded-sm">
+              Políticas
+            </Link>
           </p>
         </footer>
       </div>

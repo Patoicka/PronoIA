@@ -17,6 +17,7 @@ import { MatchRoundNav } from '../components/ui/MatchRoundNav';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
 import { useAuth } from '../context/useAuth';
+import { matchValues } from '../lib/value';
 
 
 const DEFAULT_LEAGUE = 'Premier League';
@@ -27,7 +28,13 @@ function resolveLeague(param: string | null): string {
   return leaguesList[0].name;
 }
 
-type SortMode = 'date' | 'conf';
+type SortMode = 'date' | 'conf' | 'value';
+
+/** Mayor valor esperado del partido; sin cuotas va al final. */
+function maxValue(m: Match): number {
+  const evs = Object.values(matchValues(m)).map((v) => v.ev);
+  return evs.length ? Math.max(...evs) : Number.NEGATIVE_INFINITY;
+}
 
 export const Predictions: React.FC = () => {
   const navigate = useNavigate();
@@ -108,6 +115,9 @@ export const Predictions: React.FC = () => {
     const list = matchesForRound(matches, activeRound);
     if (sortMode === 'conf') {
       return [...list].sort((a, b) => (b.conf ?? 0) - (a.conf ?? 0));
+    }
+    if (sortMode === 'value') {
+      return [...list].sort((a, b) => maxValue(b) - maxValue(a));
     }
     return [...list].sort((a, b) => (a.sortDate ?? '').localeCompare(b.sortDate ?? ''));
   }, [matches, activeRound, sortMode]);
@@ -216,6 +226,7 @@ export const Predictions: React.FC = () => {
               >
                 <option value="date">Ordenar por fecha</option>
                 <option value="conf">Mayor confianza</option>
+                <option value="value">Mayor valor</option>
               </select>
               <ChevronDown
                 size={14}
