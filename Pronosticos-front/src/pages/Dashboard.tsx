@@ -325,7 +325,7 @@ export const Dashboard: React.FC = () => {
                   ? `Sobre ${dashboardStats.evaluatedPredictions} partidos terminados`
                   : 'Aún no hay partidos terminados'
             }
-            tone="accent"
+            tone="pick"
           />
         </div>
 
@@ -487,7 +487,7 @@ const StatCard: React.FC<{
   label: string;
   value: string;
   hint: string;
-  tone?: 'info' | 'success' | 'muted' | 'accent' | 'danger';
+  tone?: 'info' | 'success' | 'muted' | 'pick' | 'danger';
 }> = ({ icon, label, value, hint, tone = 'info' }) => {
   // Verde solo para aciertos y rojo para fallos; el resto, neutro.
   const [iconColor, iconBg] =
@@ -495,7 +495,7 @@ const StatCard: React.FC<{
       ? ['var(--value)', 'var(--value-bg)']
       : tone === 'danger'
         ? ['var(--danger)', 'var(--danger-bg)']
-        : tone === 'accent'
+        : tone === 'pick'
           ? ['var(--pick-text)', 'var(--pick-soft)']
           : ['var(--text-muted)', 'var(--surface-2)'];
 

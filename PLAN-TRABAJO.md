@@ -24,6 +24,13 @@ y subirlos.
 La decisión de ampliar mercados o calibrar probabilidades requiere datos posteriores
 al entrenamiento; el backtest histórico por sí solo no la cierra.
 
+### Rediseño claro/oscuro — rama `feat/rediseno-claro`
+
+Plan en `PLAN-REDISENO.md`. Fases 1–5 hechas en local (sin subir): tokens por tema
+y alternado, Predicciones, modal del partido, resto de páginas y limpieza de alias.
+Pendiente: revisión del usuario, logo en vector (hoy marca + «KRONOS» en texto) y
+fusionar a `main`.
+
 ### Mantenimiento de código — avance local
 
 - [x] Separar contratos, catálogos y cliente API del frontend.

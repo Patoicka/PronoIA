@@ -2,6 +2,16 @@
 
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
+## [Sin publicar] - Rediseño claro/oscuro (rama `feat/rediseno-claro`)
+- Tema claro por defecto (blanco sobre grises fríos) y tema oscuro equivalente; se cambia con la luna/sol de la barra o en Perfil › Apariencia y se recuerda en el navegador, sin parpadeo al cargar.
+- Colores por significado: azul sólido = pronóstico del modelo; verde = valor y aciertos; rojo = fallos; el ámbar queda solo para la marca. Ningún dato depende solo del color.
+- Etiquetas de valor con el mercado: «Alto valor en 1», «Con valor en +2.5 goles».
+- Escala tipográfica en rem (título de página 26–32 px, lectura 16 px, etiquetas ≥ 12 px) y objetivos táctiles de 44 px.
+- Predicciones: cabecera con orden segmentado, jornada con flechas y «Actual», filas con tres celdas 1/X/2 y columna +2.5 goles; desde 1280 px, columna lateral con leyenda y los pronósticos más claros y con valor de la jornada.
+- Modal del partido: pestañas Resumen · Goles · Equipos; el análisis va al final de Resumen; en móvil es una hoja a pantalla completa en la que solo desplaza el cuerpo.
+- Inicio con portada oscura fija, Resultados en dos columnas, tablas y Políticas con el nuevo sistema; contenedor ampliado a 1440 px.
+- Navegación de escritorio desde 1024 px (antes 768 px, se solapaba con el logo).
+
 ## [Sin publicar] - Detalles visuales
 - Móvil: el selector de orden ocupa la fila y su flecha queda pegada al borde (el ancho inline la dejaba separada).
 - Móvil: en la lista de partidos el escudo va arriba y el nombre en hasta dos líneas; los nombres largos ya no se cortan.
