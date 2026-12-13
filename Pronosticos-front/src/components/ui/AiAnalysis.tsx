@@ -3,34 +3,27 @@ import { TrendingUp } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { getMatchAnalysis, peekMatchAnalysis, type MatchAnalysis } from '../../lib/analysisApi';
 
-const boxStyle: React.CSSProperties = {
-  background: 'var(--surface2)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-md)',
-};
-
 /** Solo se avisa cuando el usuario puede hacer algo distinto (esperar a mañana). */
 const REASON_NOTE: Partial<Record<NonNullable<MatchAnalysis['reason']>, string>> = {
   user_limit: 'Llegaste al límite diario de análisis con IA; mañana se renueva.',
 };
 
 const Block: React.FC<{ text: string; footnote?: string; busy?: boolean }> = ({ text, footnote, busy }) => (
-  <div className="px-3 py-3" style={boxStyle} aria-busy={busy || undefined}>
-    <p
-      className="text-meta uppercase tracking-wider font-bold mb-2 flex items-center gap-1.5"
-      style={{ color: 'var(--accent)' }}
-    >
-      <TrendingUp size={12} /> Análisis
-    </p>
-    <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-      {text}
-    </p>
-    {footnote && (
-      <p className="text-meta mt-2" style={{ color: 'var(--text-dim)' }}>
-        {footnote}
+  <section className="flex flex-col gap-2" aria-busy={busy || undefined}>
+    <h3 className="text-eyebrow flex items-center gap-1.5" style={{ fontSize: 'var(--text-meta-size)' }}>
+      <TrendingUp size={14} aria-hidden /> Análisis
+    </h3>
+    <div className="px-4 py-3.5 rounded-[var(--radius-lg)]" style={{ background: 'var(--surface-2)' }}>
+      <p className="measure" style={{ color: busy ? 'var(--text-muted)' : 'var(--text-body)', fontSize: 'var(--text-read-size)', lineHeight: 1.55 }}>
+        {text}
       </p>
-    )}
-  </div>
+      {footnote && (
+        <p className="text-meta mt-2.5" style={{ color: 'var(--text-dim)' }}>
+          {footnote}
+        </p>
+      )}
+    </div>
+  </section>
 );
 
 /**

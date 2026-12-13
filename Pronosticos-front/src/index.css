@@ -1137,6 +1137,12 @@ select:disabled {
     border-radius: 1.125rem;
     box-shadow: var(--shadow-modal);
   }
+  /* Alto mínimo moderado: evita saltos bruscos entre pestañas sin dejar un gran hueco */
+  @media (min-width: 640px) {
+    .match-dialog-panel {
+      min-height: min(36rem, calc(100dvh - 2rem));
+    }
+  }
 
   .match-dialog-body {
     flex: 1 1 auto;
