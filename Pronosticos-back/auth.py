@@ -16,6 +16,8 @@ from database import get_db
 load_dotenv()
 
 MIN_PASSWORD_LENGTH = 8
+# Cambiarla al modificar las Políticas del front (src/data/policies.ts).
+POLICY_VERSION = "2026-12-12"
 
 _secret = os.getenv("SECRET_KEY", "").strip()
 if not _secret:
@@ -38,8 +40,8 @@ class RegisterRequest(BaseModel):
     nombres: str
     correo: EmailStr
     password: str
-    # El contenido incluye cuotas de apuestas: se pide confirmar la mayoría de edad.
-    mayor_de_edad: bool = False
+    # Aceptación de las Políticas, que incluyen la mayoría de edad (18+).
+    acepta_politicas: bool = False
     apellidos: str = ""
     fecha_nacimiento: Optional[date] = None
     telefono: Optional[str] = None
@@ -91,8 +93,8 @@ def _ensure_password_strength(password: str) -> None:
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
     if not body.nombres.strip():
         raise HTTPException(status_code=400, detail="Escribe tu nombre")
-    if not body.mayor_de_edad:
-        raise HTTPException(status_code=400, detail="Debes confirmar que eres mayor de 18 años")
+    if not body.acepta_politicas:
+        raise HTTPException(status_code=400, detail="Debes aceptar las Políticas para crear la cuenta")
     _ensure_password_strength(body.password)
     if db.query(models.User).filter(models.User.correo == body.correo).first():
         raise HTTPException(status_code=409, detail="El correo ya está registrado")
@@ -104,6 +106,8 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
         correo           = body.correo.lower(),
         telefono         = body.telefono,
         hashed_password  = _hash(body.password),
+        politicas_version      = POLICY_VERSION,
+        politicas_aceptadas_at = datetime.now(timezone.utc),
     )
     db.add(user)
     db.commit()

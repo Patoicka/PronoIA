@@ -74,14 +74,23 @@ class OptionalUserTests(_SqliteCase):
             self.assertIsNone(auth.get_optional_user(creds("basura"), db))
             self.assertEqual(auth.get_optional_user(creds(token), db).id, user.id)
 
-    def test_register_requires_adult_confirmation(self):
+    def test_register_requires_policy_acceptance_and_records_it(self):
         from fastapi import HTTPException
         import auth
+        from models import User
 
-        body = auth.RegisterRequest(nombres="Ana", correo="menor@example.com", password="12345678")
+        body = auth.RegisterRequest(nombres="Ana", correo="sin.politicas@example.com", password="12345678")
         with self.Session() as db, self.assertRaises(HTTPException) as ctx:
             auth.register(body, db)
-        self.assertIn("18", ctx.exception.detail)
+        self.assertIn("Políticas", ctx.exception.detail)
+
+        body = auth.RegisterRequest(nombres="Ana", correo="con.politicas@example.com",
+                                    password="12345678", acepta_politicas=True)
+        with self.Session() as db:
+            auth.register(body, db)
+            user = db.query(User).filter_by(correo="con.politicas@example.com").one()
+            self.assertEqual(user.politicas_version, auth.POLICY_VERSION)
+            self.assertIsNotNone(user.politicas_aceptadas_at)
 
 
 class AiAnalysisTests(_SqliteCase):
@@ -123,7 +132,8 @@ class AiAnalysisTests(_SqliteCase):
 
         with self.Session() as db:
             return self.ds.get_match_analysis(
-                match_id, user_id, db, caller=caller, summarize=lambda _r: "resumen"
+                match_id, user_id, db, caller=caller, summarize=lambda _r: "resumen",
+                rules=lambda r: r.analysis,
             )
 
     def test_generates_once_and_reuses_stored_text(self):

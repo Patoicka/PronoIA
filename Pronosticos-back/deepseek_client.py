@@ -43,15 +43,15 @@ def _int_env(name: str, default: int) -> int:
 # Análisis nuevos por día (UTC). Leer uno ya generado no cuenta.
 DAILY_LIMIT = _int_env("DEEPSEEK_DAILY_LIMIT", 200)
 USER_DAILY_LIMIT = _int_env("DEEPSEEK_USER_DAILY_LIMIT", 15)
-MAX_TOKENS = 200
+MAX_TOKENS = 320
 TIMEOUT_SECONDS = 15
 FAILURE_COOLDOWN_SECONDS = 120
 
 # Instrucciones fijas en el mensaje de sistema y datos variables al final: el
 # prefijo idéntico en todas las llamadas aprovecha la caché de contexto del proveedor.
 SYSTEM_PROMPT = (
-    "Eres un analista de fútbol. Escribes UN párrafo en español (3-4 oraciones, "
-    "máximo 90 palabras) que explica el pronóstico de un modelo estadístico.\n"
+    "Eres un analista de fútbol. Escribes UN párrafo en español (4-5 oraciones, "
+    "entre 80 y 130 palabras) que explica el pronóstico de un modelo estadístico.\n"
     "Reglas:\n"
     "- Usa solo los datos que recibes. No inventes lesiones, fichajes, títulos, "
     "rachas ni declaraciones.\n"
@@ -154,7 +154,14 @@ def _default_summary(record: PublishedPrediction) -> str:
     return prediction.generate_analysis(record.home_team, record.away_team, record.markets)[1]
 
 
-def _payload(record: PublishedPrediction, reason: Optional[str] = None) -> dict:
+def _default_rules(record: PublishedPrediction) -> str:
+    from live_matches_service import rules_text
+
+    return rules_text(record.home_team, record.away_team, record.markets, record.analysis)
+
+
+def _payload(record: PublishedPrediction, reason: Optional[str] = None,
+             rules: Optional[Callable[[PublishedPrediction], str]] = None) -> dict:
     if record.ai_analysis:
         return {
             "match_id": record.provider_match_id,
@@ -164,7 +171,7 @@ def _payload(record: PublishedPrediction, reason: Optional[str] = None) -> dict:
         }
     return {
         "match_id": record.provider_match_id,
-        "text": record.analysis or "",
+        "text": (rules(record) if rules else None) or record.analysis or "",
         "source": "rules",
         "reason": reason,
     }
@@ -190,6 +197,7 @@ def get_match_analysis(
     db: Session,
     caller: Callable[[str, str, str], Optional[str]] = call_deepseek,
     summarize: Callable[[PublishedPrediction], str] = _default_summary,
+    rules: Callable[[PublishedPrediction], str] = _default_rules,
 ) -> Optional[dict]:
     """Análisis del partido; None si no hay pronóstico publicado con ese id."""
 
@@ -206,7 +214,7 @@ def get_match_analysis(
 
     reason = _blocking_reason(record, user_id, db)
     if reason:
-        return _payload(record, reason)
+        return _payload(record, reason, rules)
 
     with _lock_for(match_id):
         db.refresh(record)  # otra petición pudo generarlo mientras esperábamos
@@ -214,12 +222,12 @@ def get_match_analysis(
             return _payload(record)
         reason = _blocking_reason(record, user_id, db)
         if reason:
-            return _payload(record, reason)
+            return _payload(record, reason, rules)
 
         _add_user_use(user_id)
         text = caller(record.home_team, record.away_team, summarize(record))
         if not text:
-            return _payload(record, "unavailable")
+            return _payload(record, "unavailable", rules)
         record.ai_analysis = text
         record.ai_analysis_at = datetime.now(timezone.utc)
         db.commit()

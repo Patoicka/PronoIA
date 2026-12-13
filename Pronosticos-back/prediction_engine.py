@@ -146,7 +146,15 @@ def generate_analysis(home_name: str, away_name: str, markets: dict) -> tuple[st
     else:
         lines.append(f"Duelo muy igualado: {home_name} {h_pct:.0f}% · Empate {d_pct:.0f}% · {away_name} {a_pct:.0f}%.")
 
+    def goals_line() -> str:
+        if over25 > 65:
+            return f"Se esperan goles: {over25:.0f}% de probabilidad de más de 2.5."
+        if over25 < 35:
+            return f"Partido cerrado esperado ({over25:.0f}% de +2.5 goles)."
+        return f"La probabilidad de que haya 3 goles o más es del {over25:.0f}%."
+
     if not home or not away:
+        lines.append(goals_line())
         rule_text = " ".join(lines)
         summary   = f"Probabilidades: {home_name} {h_pct:.0f}%, Empate {d_pct:.0f}%, {away_name} {a_pct:.0f}%. Datos históricos no disponibles."
         return rule_text, summary
@@ -181,6 +189,12 @@ def generate_analysis(home_name: str, away_name: str, markets: dict) -> tuple[st
         lines.append(f"{home_name} llega en mejor forma ({home_form:.1f} pts/partido vs {away_form:.1f} de {away_name}).")
     elif away_form > home_form + 0.4:
         lines.append(f"{away_name} llega en mejor momento ({away_form:.1f} pts/partido vs {home_form:.1f} de {home_name}).")
+    else:
+        lines.append(
+            f"Llegan con una forma parecida: {home_form:.1f} pts/partido {home_name} y {away_form:.1f} {away_name}."
+        )
+
+    goal_lines_before = len(lines)
 
     if home_gs > 2.1:
         lines.append(f"{home_name} promedia {home_gs:.1f} goles por partido en ataque.")
@@ -188,6 +202,12 @@ def generate_analysis(home_name: str, away_name: str, markets: dict) -> tuple[st
         lines.append(f"{away_name} ha concedido {away_gc:.1f} goles por encuentro en defensa.")
     elif home_gc < 0.9:
         lines.append(f"{home_name} llega con una defensa sólida: {home_gc:.1f} goles encajados por partido.")
+    if len(lines) == goal_lines_before:
+        # Sin rasgos llamativos: el resumen de goles evita textos de una sola línea.
+        lines.append(
+            f"En goles, {home_name} anota {home_gs:.1f} y encaja {home_gc:.1f} por partido; "
+            f"{away_name} anota {away_gs:.1f} y encaja {away_gc:.1f}."
+        )
 
     key_names = sorted([_normalize_name(home_name), _normalize_name(away_name)])
     history   = _h2h_state.get("||".join(key_names), [])
@@ -207,10 +227,7 @@ def generate_analysis(home_name: str, away_name: str, markets: dict) -> tuple[st
         if h2h_line:
             lines.append(h2h_line)
 
-    if over25 > 65:
-        lines.append(f"Se esperan goles: {over25:.0f}% de probabilidad de más de 2.5.")
-    elif over25 < 35:
-        lines.append(f"Partido cerrado esperado ({over25:.0f}% de +2.5 goles).")
+    lines.append(goals_line())
     if btts is not None and btts > 62:
         lines.append(f"Ambos equipos tienen alta probabilidad de marcar ({btts:.0f}% BTTS).")
 

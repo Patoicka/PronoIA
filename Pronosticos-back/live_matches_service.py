@@ -37,6 +37,19 @@ def lock_beyond_free(matches: list[dict], free: int = FREE_PICKS_PER_LEAGUE) -> 
     return result
 
 
+def rules_text(home: str, away: str, markets: dict, stored: str | None) -> str:
+    """Resumen por reglas con el estado actual de los equipos.
+
+    Se recalcula al mostrarlo (las probabilidades siguen siendo las publicadas)
+    para que los pronósticos antiguos también tengan el texto completo.
+    """
+    try:
+        return prediction.generate_analysis(home, away, markets)[0] or (stored or "")
+    except Exception:  # noqa: BLE001 — el texto guardado siempre sirve
+        logger.exception("[analysis] No se pudo recalcular el resumen de %s vs %s", home, away)
+        return stored or ""
+
+
 def build_live_matches(
     response: Response,
     league_id: int = 140,
@@ -125,7 +138,7 @@ def build_live_matches(
             "x12":        x12,
             "totals":     totals,
             "btts_mk":    btts_mk,
-            "rule_text":  published.analysis or "",
+            "rule_text":  rules_text(home_name, away_name, published.markets, published.analysis),
             "published_at": published.published_at.isoformat(),
             "model_version": published.model_version,
             "features_source": published.features_source,

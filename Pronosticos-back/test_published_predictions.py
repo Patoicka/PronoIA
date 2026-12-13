@@ -14,6 +14,9 @@ class PublishedPredictionTests(unittest.TestCase):
         database_file = Path(cls.tempdir.name) / "predictions.db"
         os.environ["DATABASE_URL"] = f"sqlite:///{database_file.as_posix()}"
         from database import Base, engine
+        if engine.url.get_backend_name() != "sqlite":
+            # `database` ya estaba importado con la base de .env: nunca escribir ahí.
+            raise unittest.SkipTest(f"engine apunta a {engine.url.get_backend_name()}, no a SQLite")
         from models import PublishedPrediction
         from published_predictions import get_or_publish, settle
         cls.get_or_publish = staticmethod(get_or_publish)
@@ -68,10 +71,20 @@ class PublishedPredictionTests(unittest.TestCase):
             result = service.build_live_matches(response, league_id=39, include_odds=False)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["markets"], markets)
-        self.assertEqual(result[0]["analysis"], "Análisis guardado")
+        # El resumen se recalcula con las probabilidades publicadas.
+        self.assertIn("50%", result[0]["analysis"])
+        self.assertIn("60%", result[0]["analysis"])
         self.assertIsNone(result[0]["odds_raw"])
         self.assertEqual(response.headers["X-Fixtures-Cache"], "HIT")
         odds_fetch.assert_not_called()
+
+
+    def test_rules_text_falls_back_to_stored_text(self):
+        import live_matches_service as service
+
+        with patch.object(service.prediction, "generate_analysis", side_effect=RuntimeError("x")):
+            self.assertEqual(service.rules_text("A", "B", {}, "Guardado"), "Guardado")
+            self.assertEqual(service.rules_text("A", "B", {}, None), "")
 
 
 if __name__ == "__main__":

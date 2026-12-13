@@ -16,6 +16,9 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     is_active       = Column(Boolean, default=True)
     created_at      = Column(DateTime(timezone=True), server_default=func.now())
+    # Constancia de la aceptación de las Políticas (versión y fecha).
+    politicas_version      = Column(String(20), nullable=True)
+    politicas_aceptadas_at = Column(DateTime(timezone=True), nullable=True)
 
 class Competition(Base):
     __tablename__ = "competitions"
