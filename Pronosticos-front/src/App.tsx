@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Layout } from './components/layout/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Predictions } from './pages/Predictions';
@@ -12,22 +13,24 @@ import { Policies } from './pages/Policies';
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="predictions" element={<Predictions />} />
-            <Route path="results" element={<Results />} />
-            <Route path="metodologia" element={<Methodology />} />
-            <Route path="leagues" element={<Leagues />} />
-            <Route path="profile" element={<Profile />} />
-            <Route path="politicas" element={<Policies />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Layout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="predictions" element={<Predictions />} />
+              <Route path="results" element={<Results />} />
+              <Route path="metodologia" element={<Methodology />} />
+              <Route path="leagues" element={<Leagues />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="politicas" element={<Policies />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

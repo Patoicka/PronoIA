@@ -7,7 +7,19 @@
   <link rel="icon" type="image/png" href="/logo-mark.png" />
   <link rel="apple-touch-icon" href="/logo-mark.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0B1120" />
+  <meta name="theme-color" content="#F1F4F8" />
+  <script>
+    // Aplica el tema guardado antes de pintar para evitar un destello del tema equivocado.
+    (function () {
+      var theme = 'light';
+      try {
+        if (localStorage.getItem('kronos.theme') === 'dark') theme = 'dark';
+      } catch (e) { /* almacenamiento no disponible (modo privado) */ }
+      document.documentElement.dataset.theme = theme;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0E13' : '#F1F4F8');
+    })();
+  </script>
   <title>Kronos — Predicciones de fútbol</title>
 </head>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, User, LogOut, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { LoginModal } from '../ui/LoginModal';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { useAuth } from '../../context/useAuth';
 
 const NAV_LINKS: {
@@ -68,15 +69,14 @@ export const Navbar: React.FC = () => {
     <>
       <nav className="nav-shell">
         <div className="nav-inner">
-          <NavLink to="/" className="flex items-center flex-shrink-0 group" aria-label="Kronos — Inicio">
-            <img
-              src="/logo.png"
-              alt="Kronos Predicciones de fútbol"
-              className="h-9 sm:h-10 w-auto max-w-[min(200px,42vw)] object-contain object-left"
-            />
+          {/* Logo provisional: el símbolo (con fondo propio) + el nombre en texto, legible en ambos temas.
+              logo.png tiene el texto en blanco y desaparece sobre el tema claro. */}
+          <NavLink to="/" className="nav-logo focus-ring rounded-[var(--radius-sm)]" aria-label="Kronos — Inicio">
+            <img src="/logo-mark.png" alt="" className="nav-logo__mark" />
+            <span className="nav-logo__word" aria-hidden>KRONOS</span>
           </NavLink>
 
-          <div className="hidden md:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">
+          <div className="hidden md:flex items-center gap-7 absolute left-1/2 -translate-x-1/2 h-full">
             {NAV_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
                 {l.label}
@@ -84,23 +84,21 @@ export const Navbar: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             {user ? (
               <div className="relative" ref={dropRef}>
                 <button
                   onClick={() => setDropOpen((v) => !v)}
-                  className="focus-ring hidden md:flex items-center gap-2 px-2 py-1.5 rounded-[var(--radius-md)] transition-colors hover:bg-white/[0.04]"
+                  className="focus-ring hidden md:flex items-center gap-2 px-2 min-h-[44px] rounded-[var(--radius-md)] transition-colors hover:bg-[var(--hover)]"
                   type="button"
                   aria-expanded={dropOpen}
                   aria-haspopup="menu"
                 >
-                  <div
-                    className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-xs font-bold flex-shrink-0 text-mono"
-                    style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
-                  >
+                  <span className="avatar" aria-hidden>
                     {initials}
-                  </div>
-                  <span className="text-sm font-semibold max-w-[100px] truncate" style={{ color: 'var(--text)' }}>
+                  </span>
+                  <span className="font-medium max-w-[120px] truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
                     {user.nombres}
                   </span>
                   <ChevronDown
@@ -112,11 +110,12 @@ export const Navbar: React.FC = () => {
 
                 {dropOpen && (
                   <div
-                    className="absolute right-0 top-full mt-2 w-48 overflow-hidden shadow-xl"
+                    className="absolute right-0 top-full mt-2 w-56 overflow-hidden"
                     style={{
                       background: 'var(--surface)',
-                      border: '1px solid var(--border2)',
+                      border: '1px solid var(--border)',
                       borderRadius: 'var(--radius-md)',
+                      boxShadow: 'var(--shadow-modal)',
                     }}
                   >
                     <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -130,16 +129,16 @@ export const Navbar: React.FC = () => {
                         setDropOpen(false);
                         navigate('/profile');
                       }}
-                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/[0.04]"
-                      style={{ color: 'var(--text-muted)' }}
+                      className="focus-ring w-full flex items-center gap-2 px-4 min-h-[44px] font-medium transition hover:bg-[var(--hover)]"
+                      style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}
                       type="button"
                     >
                       <User size={14} /> Mi perfil
                     </button>
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/[0.04]"
-                      style={{ color: 'var(--danger)' }}
+                      className="focus-ring w-full flex items-center gap-2 px-4 min-h-[44px] font-medium transition hover:bg-[var(--hover)]"
+                      style={{ color: 'var(--danger)', fontSize: 'var(--text-control-size)' }}
                       type="button"
                     >
                       <LogOut size={14} /> Cerrar sesión
@@ -152,10 +151,11 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openLogin(false)}
-                  className="focus-ring px-3 py-1.5 text-sm font-semibold transition-colors"
+                  className="focus-ring px-3 min-h-[44px] font-semibold transition-colors hover:text-[var(--text)]"
                   style={{
                     color: 'var(--text-muted)',
                     borderRadius: 'var(--radius-sm)',
+                    fontSize: 'var(--text-control-size)',
                   }}
                 >
                   Iniciar sesión
@@ -164,7 +164,7 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => openLogin(true)}
                   className="btn-primary"
-                  style={{ height: '2.25rem', padding: '0 0.9rem', fontSize: '0.8125rem' }}
+                  style={{ minHeight: '2.5rem', padding: '0 1rem' }}
                 >
                   Crear cuenta
                 </button>
@@ -174,18 +174,16 @@ export const Navbar: React.FC = () => {
             {user && (
               <NavLink
                 to="/profile"
-                className="focus-ring md:hidden w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center text-xs font-bold flex-shrink-0 text-mono"
-                style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
+                className="focus-ring md:hidden icon-btn"
                 aria-label={`Mi perfil (${user.nombres})`}
               >
-                {initials}
+                <span className="avatar" aria-hidden>{initials}</span>
               </NavLink>
             )}
 
             <button
               type="button"
-              className="focus-ring md:hidden p-2 rounded-[var(--radius-sm)] transition-colors"
-              style={{ color: 'var(--text-muted)' }}
+              className="md:hidden icon-btn"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Menú"
               aria-expanded={menuOpen}
@@ -205,8 +203,8 @@ export const Navbar: React.FC = () => {
             {user ? (
               <>
                 <p
-                  className="px-3 pt-2 pb-1 text-meta truncate"
-                  style={{ color: 'var(--text-dim)', borderTop: '1px solid var(--border)' }}
+                  className="px-4 pt-3 pb-1 text-meta truncate"
+                  style={{ color: 'var(--text-dim)', borderTop: '1px solid var(--line)' }}
                 >
                   Sesión iniciada como{' '}
                   <span style={{ color: 'var(--text)', fontWeight: 600 }}>{user.nombres}</span>
@@ -251,7 +249,7 @@ export const Navbar: React.FC = () => {
                     openLogin(true);
                   }}
                   className="nav-link-mobile w-full text-left"
-                  style={{ color: 'var(--accent)' }}
+                  style={{ color: 'var(--text)', fontWeight: 600 }}
                   type="button"
                 >
                   Crear cuenta
@@ -265,16 +263,16 @@ export const Navbar: React.FC = () => {
       {notice && (
         <div className="auth-notice fade-in" role={notice.kind === 'warning' ? 'alert' : 'status'}>
           {notice.kind === 'success' ? (
-            <CheckCircle2 size={18} style={{ color: 'var(--success)', flexShrink: 0 }} aria-hidden />
+            <CheckCircle2 size={18} style={{ color: 'var(--value)', flexShrink: 0 }} aria-hidden />
           ) : (
-            <AlertTriangle size={18} style={{ color: 'var(--accent)', flexShrink: 0 }} aria-hidden />
+            <AlertTriangle size={18} style={{ color: 'var(--danger)', flexShrink: 0 }} aria-hidden />
           )}
           <p className="flex-1 min-w-0">{notice.text}</p>
           {notice.kind === 'warning' && !user && (
             <button
               type="button"
-              className="font-semibold focus-ring flex-shrink-0"
-              style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
+              className="link-action focus-ring flex-shrink-0 min-h-[44px] px-1"
+              style={{ borderRadius: 'var(--radius-sm)' }}
               onClick={() => {
                 clearNotice();
                 openLogin(false);
@@ -285,8 +283,7 @@ export const Navbar: React.FC = () => {
           )}
           <button
             type="button"
-            className="focus-ring p-1 flex-shrink-0"
-            style={{ color: 'var(--text-muted)', borderRadius: 'var(--radius-sm)' }}
+            className="icon-btn"
             onClick={clearNotice}
             aria-label="Cerrar aviso"
           >
