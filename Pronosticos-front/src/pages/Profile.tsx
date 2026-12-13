@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, Calendar, Lock, Save, LogOut, ChevronLeft } from 'lucide-react';
+import { User, Mail, Phone, Calendar, Lock, Save, LogOut, ChevronLeft, Sun, Moon, Check, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import { useTheme } from '../context/useTheme';
 import { apiUrl } from '../lib/api';
 
 
 export const Profile: React.FC = () => {
   const { user, token, updateUser, logout, showNotice } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
 
   const [form, setForm] = useState({
     nombres: user?.nombres ?? '',
@@ -97,28 +99,20 @@ export const Profile: React.FC = () => {
   const initials = `${user.nombres[0] ?? ''}${user.apellidos[0] ?? ''}`.toUpperCase();
 
   return (
-    <section className="max-w-3xl mx-auto stack-dense fade-in">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate(-1)}
-          className="p-1.5 rounded-lg transition hover:bg-white/5"
-          style={{ color: 'var(--text-muted)' }}
-          type="button"
-        >
-          <ChevronLeft size={18} />
+    <section className="w-full max-w-5xl mx-auto flex flex-col gap-4 fade-in">
+      <div className="flex items-center gap-1 -ml-2">
+        <button onClick={() => navigate(-1)} className="icon-btn" type="button" aria-label="Volver">
+          <ChevronLeft size={20} aria-hidden />
         </button>
-        <h1 className="text-title">Mi perfil</h1>
+        <h1 className="text-page-title">Mi perfil</h1>
       </div>
 
       <div className="panel p-4 flex flex-wrap items-center gap-3">
-        <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center text-base font-black flex-shrink-0 text-mono"
-          style={{ background: 'var(--accent)', color: 'var(--accent-fg)', boxShadow: 'var(--shadow-accent)' }}
-        >
+        <div className="avatar" style={{ width: '3rem', height: '3rem', fontSize: '1rem' }} aria-hidden>
           {initials}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold leading-tight truncate" style={{ color: 'var(--text)' }}>
+          <p className="font-semibold leading-tight truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>
             {user.nombres} {user.apellidos}
           </p>
           <p className="text-meta truncate">{user.correo}</p>
@@ -128,17 +122,43 @@ export const Profile: React.FC = () => {
             logout();
             navigate('/');
           }}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition hover:opacity-90"
-          style={{ background: 'var(--danger-bg)', color: 'var(--danger)', border: '1px solid rgba(239,68,68,0.3)' }}
+          className="btn-secondary"
+          style={{ color: 'var(--danger)' }}
           type="button"
         >
-          <LogOut size={13} /> Cerrar sesión
+          <LogOut size={16} aria-hidden /> Cerrar sesión
         </button>
+      </div>
+
+      <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>Apariencia</h2>
+          <p className="text-meta mt-0.5">Se guarda en este navegador.</p>
+        </div>
+        <div className="segmented" role="group" aria-label="Tema de la página">
+          {(
+            [
+              { id: 'light', label: 'Claro', icon: <Sun size={16} aria-hidden /> },
+              { id: 'dark', label: 'Oscuro', icon: <Moon size={16} aria-hidden /> },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="segmented__btn inline-flex items-center gap-1.5"
+              aria-pressed={theme === t.id}
+              onClick={() => setTheme(t.id)}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="panel p-4">
-          <h2 className="text-meta uppercase tracking-wide font-bold mb-3">Datos personales</h2>
+          <h2 className="text-eyebrow mb-3">Datos personales</h2>
           <form onSubmit={saveProfile} className="stack-dense">
             <ProfileField
               icon={<User size={15} />}
@@ -180,26 +200,16 @@ export const Profile: React.FC = () => {
               />
             </div>
 
-            {msg && (
-              <p
-                className="text-xs px-3 py-2 rounded-lg text-center"
-                style={{
-                  background: msg.type === 'ok' ? 'var(--success-bg)' : 'var(--danger-bg)',
-                  color: msg.type === 'ok' ? 'var(--success)' : 'var(--danger)',
-                }}
-              >
-                {msg.text}
-              </p>
-            )}
+            {msg && <FormMessage type={msg.type} text={msg.text} />}
 
             <button type="submit" disabled={saving} className="btn-primary w-full">
-              <Save size={14} /> {saving ? 'Guardando…' : 'Guardar cambios'}
+              <Save size={16} aria-hidden /> {saving ? 'Guardando…' : 'Guardar cambios'}
             </button>
           </form>
         </div>
 
         <div className="panel p-4">
-          <h2 className="text-meta uppercase tracking-wide font-bold mb-3">Cambiar contraseña</h2>
+          <h2 className="text-eyebrow mb-3">Cambiar contraseña</h2>
           <form onSubmit={savePassword} className="stack-dense">
             <ProfileField
               icon={<Lock size={15} />}
@@ -226,34 +236,35 @@ export const Profile: React.FC = () => {
               required
             />
 
-            {msgPw && (
-              <p
-                className="text-xs px-3 py-2 rounded-lg text-center"
-                style={{
-                  background: msgPw.type === 'ok' ? 'var(--success-bg)' : 'var(--danger-bg)',
-                  color: msgPw.type === 'ok' ? 'var(--success)' : 'var(--danger)',
-                }}
-              >
-                {msgPw.text}
-              </p>
-            )}
+            {msgPw && <FormMessage type={msgPw.type} text={msgPw.text} />}
 
-            <button
-              type="submit"
-              disabled={savingPw}
-              className="focus-ring flex items-center justify-center gap-2 w-full py-2.5 rounded-[var(--radius-sm)] text-sm font-bold transition hover:opacity-90 disabled:opacity-50"
-              style={{
-                background: 'rgba(15, 23, 42, 0.65)',
-                color: 'var(--text)',
-                border: '1px solid var(--border2)',
-              }}
-            >
-              <Lock size={14} /> {savingPw ? 'Actualizando…' : 'Actualizar contraseña'}
+            <button type="submit" disabled={savingPw} className="btn-secondary w-full">
+              <Lock size={16} aria-hidden /> {savingPw ? 'Actualizando…' : 'Actualizar contraseña'}
             </button>
           </form>
         </div>
       </div>
     </section>
+  );
+};
+
+/** Resultado de guardar: neutro con icono si salió bien, rojo si falló. */
+const FormMessage: React.FC<{ type: string; text: string }> = ({ type, text }) => {
+  const ok = type === 'ok';
+  return (
+    <p
+      role={ok ? 'status' : 'alert'}
+      className="flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--radius-md)]"
+      style={{
+        fontSize: 'var(--text-meta-size)',
+        background: ok ? 'var(--surface-2)' : 'var(--danger-bg)',
+        color: ok ? 'var(--text)' : 'var(--danger)',
+        border: `1px solid ${ok ? 'var(--line)' : 'var(--danger-border)'}`,
+      }}
+    >
+      {ok ? <Check size={15} aria-hidden /> : <AlertCircle size={15} aria-hidden />}
+      {text}
+    </p>
   );
 };
 
@@ -265,23 +276,27 @@ const ProfileField: React.FC<{
   onChange: React.ChangeEventHandler<HTMLInputElement>;
   required?: boolean;
   disabled?: boolean;
-}> = ({ icon, label, type, value, onChange, required, disabled }) => (
-  <div>
-    <label className="block text-xs font-bold mb-1 uppercase tracking-wide" style={{ color: 'var(--text-dim)' }}>
-      {label}
-    </label>
-    <div className="relative">
-      <span className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-dim)' }}>
-        {icon}
-      </span>
-      <input
-        type={type}
-        value={value}
-        onChange={onChange}
-        required={required}
-        disabled={disabled}
-        className="field-input disabled:opacity-50 disabled:cursor-not-allowed"
-      />
+}> = ({ icon, label, type, value, onChange, required, disabled }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block font-semibold mb-1" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-meta-size)' }}>
+        {label}
+      </label>
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} aria-hidden>
+          {icon}
+        </span>
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={onChange}
+          required={required}
+          disabled={disabled}
+          className="field-input disabled:opacity-50 disabled:cursor-not-allowed"
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+};

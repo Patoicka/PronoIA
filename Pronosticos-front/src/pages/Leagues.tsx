@@ -16,8 +16,8 @@ export const Leagues: React.FC = () => {
   return (
     <section className="stack-dense fade-in">
       <div>
-        <h1 className="text-title mb-0.5">Tablas de posiciones</h1>
-        <p className="text-meta">Tablas de demostración. Selecciona una liga para explorar el diseño; aún no representan la clasificación actual.</p>
+        <h1 className="text-page-title">Tablas de posiciones</h1>
+        <p className="text-meta mt-1 measure" style={{ fontSize: 'var(--text-control-size)' }}>Tablas de demostración. Selecciona una liga para explorar el diseño; aún no representan la clasificación actual.</p>
       </div>
 
       <LeagueTabs
@@ -26,13 +26,13 @@ export const Leagues: React.FC = () => {
         onSelect={setSelectedLeague}
       />
 
-      <div className="card p-0 overflow-hidden">
+      <div className="panel p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-dim)' }}>
-                <th className="py-2.5 px-3 w-10 text-center font-semibold">#</th>
-                <th className="py-2.5 px-3 font-semibold">Equipo</th>
+              <tr className="panel-band" style={{ color: 'var(--text-muted)' }}>
+                <th className="py-3 px-3 w-10 text-center font-semibold">#</th>
+                <th className="py-3 px-3 font-semibold">Equipo</th>
                 <th className="text-center py-2.5 px-2 font-semibold">PJ</th>
                 <th className="text-center py-2.5 px-2 font-semibold hidden sm:table-cell">G</th>
                 <th className="text-center py-2.5 px-2 font-semibold hidden sm:table-cell">E</th>
@@ -49,8 +49,8 @@ export const Leagues: React.FC = () => {
               {rows.map((team) => (
                 <tr
                   key={team.team}
-                  className="group cursor-pointer transition-colors focus-within:bg-white/[0.03]"
-                  style={{ borderBottom: '1px solid var(--border)' }}
+                  className="group cursor-pointer transition-colors hover:bg-[var(--hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus)] focus-visible:-outline-offset-2"
+                  style={{ borderBottom: '1px solid var(--line)' }}
                   onClick={() => setSelectedTeam(team.team)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -62,13 +62,13 @@ export const Leagues: React.FC = () => {
                   role="button"
                   aria-label={`Ver estadísticas de ${team.team}`}
                 >
-                  <td className="py-2.5 px-3 text-center">
+                  <td className="py-3 px-3 text-center">
                     <span
                       className="text-xs font-bold text-mono"
                       style={{
                         color:
                           team.pos <= 4
-                            ? 'var(--success)'
+                            ? 'var(--value)'
                             : team.pos >= rows.length - 2
                               ? 'var(--danger)'
                               : 'var(--text-dim)',
@@ -77,7 +77,7 @@ export const Leagues: React.FC = () => {
                       {team.pos}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3">
+                  <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
                       <img
                         src={getTeamLogo(team.team)}
@@ -85,7 +85,7 @@ export const Leagues: React.FC = () => {
                         className="w-6 h-6 object-contain flex-shrink-0"
                       />
                       <span
-                        className="font-semibold transition-colors group-hover:text-[var(--accent)]"
+                        className="font-semibold transition-colors group-hover:text-[var(--pick-text)]"
                         style={{ color: 'var(--text)' }}
                       >
                         {team.team}
@@ -130,7 +130,7 @@ export const Leagues: React.FC = () => {
                     style={{
                       color:
                         team.gd > 0
-                          ? 'var(--success)'
+                          ? 'var(--value)'
                           : team.gd < 0
                             ? 'var(--danger)'
                             : 'var(--text-muted)',

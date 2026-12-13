@@ -61,6 +61,7 @@
   --shadow-modal:     0 24px 56px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
 
   --brand:            #F59E0B;
+  --logo-plate:       #FFFFFF; /* Placa clara para logos de liga: legibles en ambos temas */
   --theme-color:      #F1F4F8;
 }
 
@@ -108,6 +109,7 @@
   --shadow-modal:     0 24px 60px rgba(0, 0, 0, 0.55);
 
   --brand:            #F59E0B;
+  --logo-plate:       #FFFFFF; /* Placa clara para logos de liga: legibles en ambos temas */
   --theme-color:      #0B0E13;
 }
 
@@ -640,6 +642,28 @@ select:disabled {
   }
 
   /* Enlace de acción en texto */
+  /* Enlace en forma de píldora (índices de sección) */
+  .chip-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-control-size);
+    font-weight: 500;
+    transition: border-color 0.15s ease;
+  }
+  .chip-link:hover {
+    border-color: var(--control-border);
+  }
+  .chip-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
   .link-action {
     color: var(--pick-text);
     font-weight: 600;
@@ -648,13 +672,16 @@ select:disabled {
   }
 
   /* Hero bajo la navbar */
+  /* Pegada a la navbar: anula el padding superior del page-shell */
   .hero-compact {
+    margin-top: calc(var(--space-page-y) * -1);
     padding-top: 2.5rem;
     padding-bottom: 2.5rem;
   }
 
   @media (min-width: 768px) {
     .hero-compact {
+      margin-top: -2rem;
       padding-top: 3.5rem;
       padding-bottom: 3.5rem;
     }
@@ -1516,6 +1543,9 @@ select:disabled {
     font-weight: 800;
     color: #fff;
   }
+  /* Colores de club del ejemplo: dato fijo, igual en ambos temas */
+  .methodology-demo__crest--home { background: #C8102E; }
+  .methodology-demo__crest--away { background: #034694; }
 
   .methodology-demo__vs {
     font-family: var(--font-mono-family);

@@ -21,7 +21,7 @@ export const LeagueMark: React.FC<LeagueMarkProps> = ({ league, size = 40, class
           height: size,
           borderRadius: '999px',
           fontSize: Math.max(10, size * 0.28),
-          background: 'var(--surface2)',
+          background: 'var(--surface-2)',
           color: 'var(--text-dim)',
           border: '1px solid var(--border)',
         }}
@@ -39,7 +39,7 @@ export const LeagueMark: React.FC<LeagueMarkProps> = ({ league, size = 40, class
         width: size,
         height: size,
         borderRadius: '999px',
-        background: '#fff',
+        background: 'var(--logo-plate)',
         padding: pad,
         boxSizing: 'border-box',
       }}

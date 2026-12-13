@@ -12,7 +12,7 @@ import {
 
 /** Esfera decorativa: asset oficial Kronos (fútbol + datos). */
 const MethodologyOrb: React.FC = () => (
-  <div className="methodology-orb" aria-hidden>
+  <div className="methodology-orb" data-theme="dark" aria-hidden>
     <img
       src="/images/methodology/hero-orb.png"
       alt=""
@@ -123,14 +123,14 @@ export const Methodology: React.FC = () => {
           <div className="methodology-demo">
             <div className="methodology-demo__teams">
               <div className="methodology-demo__team">
-                <span className="methodology-demo__crest" style={{ background: '#EF0107' }}>
+                <span className="methodology-demo__crest methodology-demo__crest--home">
                   A
                 </span>
                 <span>Arsenal FC</span>
               </div>
               <span className="methodology-demo__vs">VS</span>
               <div className="methodology-demo__team">
-                <span className="methodology-demo__crest" style={{ background: '#034694' }}>
+                <span className="methodology-demo__crest methodology-demo__crest--away">
                   C
                 </span>
                 <span>Chelsea FC</span>
@@ -150,9 +150,9 @@ export const Methodology: React.FC = () => {
             </div>
 
             <div className="methodology-demo__bar" aria-hidden>
-              <span style={{ width: '48%', background: 'var(--accent)' }} />
-              <span style={{ width: '27%', background: 'rgba(56,189,248,0.55)' }} />
-              <span style={{ width: '25%', background: 'rgba(91,110,160,0.75)' }} />
+              <span style={{ width: '48%', background: 'var(--pick)' }} />
+              <span style={{ width: '27%', background: 'var(--text-dim)' }} />
+              <span style={{ width: '25%', background: 'var(--control-border)' }} />
             </div>
           </div>
 

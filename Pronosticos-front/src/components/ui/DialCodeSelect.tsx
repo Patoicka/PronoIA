@@ -45,8 +45,8 @@ export const DialCodeSelect: React.FC<DialCodeSelectProps> = ({ value, onChange,
         onClick={() => setOpen((v) => !v)}
         className="field-input select-input !pl-2.5 !pr-7 flex items-center gap-1 text-left"
         style={{
-          borderColor: open ? 'var(--accent-border)' : undefined,
-          boxShadow: open ? '0 0 0 3px rgba(245, 158, 11, 0.12)' : undefined,
+          borderColor: open ? 'var(--focus)' : undefined,
+          boxShadow: open ? '0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent)' : undefined,
         }}
       >
         <span className="truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>
@@ -67,9 +67,9 @@ export const DialCodeSelect: React.FC<DialCodeSelectProps> = ({ value, onChange,
           aria-label="Lada del país"
           className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 max-h-56 overflow-y-auto rounded-[var(--radius-md)] hide-scrollbar"
           style={{
-            background: 'linear-gradient(165deg, rgba(31, 41, 64, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)',
-            border: '1px solid rgba(91, 110, 160, 0.55)',
-            boxShadow: 'var(--shadow-lg)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow-modal)',
           }}
         >
           {COUNTRY_DIAL_CODES.map((c) => {
@@ -80,32 +80,26 @@ export const DialCodeSelect: React.FC<DialCodeSelectProps> = ({ value, onChange,
                 type="button"
                 role="option"
                 aria-selected={active}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm transition-colors"
+                className={`w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm transition-colors ${active ? '' : 'hover:bg-[var(--hover)]'}`}
                 style={{
-                  background: active ? 'var(--accent-bg)' : 'transparent',
-                  color: active ? 'var(--accent)' : 'var(--text)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = active ? 'var(--accent-bg)' : 'transparent';
+                  background: active ? 'var(--pick-soft)' : 'transparent',
+                  color: 'var(--text)',
                 }}
                 onClick={() => {
                   onChange(c);
                   setOpen(false);
                 }}
               >
-                <span className="font-bold w-8 shrink-0 text-mono text-xs" style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}>
+                <span className="font-bold w-8 shrink-0 text-mono text-xs" style={{ color: active ? 'var(--pick-text)' : 'var(--text-muted)' }}>
                   {c.code}
                 </span>
                 <span className="flex-1 min-w-0 truncate" style={{ color: active ? 'var(--text)' : 'var(--text-muted)' }}>
                   {c.name}
                 </span>
-                <span className="text-mono text-xs shrink-0" style={{ color: active ? 'var(--accent)' : 'var(--text-dim)' }}>
+                <span className="text-mono text-xs shrink-0" style={{ color: active ? 'var(--pick-text)' : 'var(--text-dim)' }}>
                   {c.dial}
                 </span>
-                {active && <Check size={13} className="shrink-0" style={{ color: 'var(--accent)' }} />}
+                {active && <Check size={14} className="shrink-0" style={{ color: 'var(--pick-text)' }} aria-hidden />}
               </button>
             );
           })}

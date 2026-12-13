@@ -319,7 +319,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                     checked={acceptsPolicies}
                     onChange={(e) => setAcceptsPolicies(e.target.checked)}
                     required
-                    className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--accent)]"
+                    className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--pick)]"
                   />
                   <span>
                     Soy mayor de 18 años y acepto las{' '}
@@ -328,8 +328,8 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                       to="/politicas"
                       target="_blank"
                       rel="noopener"
-                      className="font-semibold underline"
-                      style={{ color: 'var(--accent)' }}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: 'var(--pick-text)' }}
                     >
                       Políticas
                     </Link>
@@ -403,8 +403,8 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
             <button
               type="button"
               onClick={() => switchMode(!isRegister)}
-              className="font-bold focus-ring rounded-sm"
-              style={{ color: 'var(--accent)' }}
+              className="font-semibold underline underline-offset-2 focus-ring rounded-sm min-h-[44px] px-1"
+              style={{ color: 'var(--pick-text)' }}
               disabled={loading}
             >
               {isRegister ? 'Inicia sesión' : 'Regístrate'}

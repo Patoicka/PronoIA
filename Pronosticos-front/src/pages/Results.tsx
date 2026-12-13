@@ -47,12 +47,10 @@ export function Results() {
   };
 
   return (
-    <section className="stack-dense fade-in">
+    <section className="flex flex-col gap-5 fade-in">
       <header>
-        <h1 className="text-title mb-0.5" style={{ fontSize: '1.5rem' }}>
-          Resultados de los pronósticos
-        </h1>
-        <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
+        <h1 className="text-page-title">Resultados de los pronósticos</h1>
+        <p className="mt-1 measure" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)' }}>
           Probabilidades publicadas antes del partido, comparadas con el marcador final.
         </p>
       </header>
@@ -61,7 +59,7 @@ export function Results() {
 
       {state.status === 'error' && (
         <div className="error-state" role="alert">
-          <p className="text-title" style={{ fontSize: '0.95rem', marginBottom: '0.35rem' }}>
+          <p className="text-title" style={{ fontSize: 'var(--text-read-size)', marginBottom: '0.35rem' }}>
             No pudimos cargar los resultados
           </p>
           <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
@@ -70,7 +68,6 @@ export function Results() {
           <button
             type="button"
             className="btn-primary mt-3"
-            style={{ height: '2.25rem', paddingInline: '1rem', fontSize: '0.8125rem' }}
             onClick={retry}
           >
             Reintentar
@@ -89,38 +86,49 @@ export function Results() {
           </p>
           <NavLink to="/predictions" className="btn-primary mt-3 inline-flex">
             Ver próximos partidos
-            <ArrowRight size={16} />
+            <ArrowRight size={16} aria-hidden />
           </NavLink>
         </div>
       )}
 
       {state.status === 'ready' && state.rows.length > 0 && (
-        <div className="stack-dense">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {state.rows.map((row) => (
-            <article key={row.match_id} className="panel p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-meta">
-                    {row.competition} · {new Date(row.kickoff_at).toLocaleDateString('es')}
-                  </p>
-                  <h2 className="font-semibold">
-                    {row.home_team} {row.home_score}–{row.away_score} {row.away_team}
-                  </h2>
-                </div>
+            <li key={row.match_id} className="panel px-4 py-3.5 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-meta truncate">
+                  {row.competition} · {new Date(row.kickoff_at).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </p>
                 <span
-                  className="badge-soft"
-                  style={{ color: row.correct ? 'var(--success)' : 'var(--danger)' }}
+                  className="flex-shrink-0 rounded-full px-2.5 py-0.5 font-semibold"
+                  style={{
+                    fontSize: 'var(--text-label-size)',
+                    color: row.correct ? 'var(--value)' : 'var(--danger)',
+                    background: row.correct ? 'var(--value-bg)' : 'var(--danger-bg)',
+                    border: `1px solid ${row.correct ? 'var(--value-border)' : 'var(--danger-border)'}`,
+                  }}
                 >
                   {row.correct ? 'Acertado' : 'Fallado'}
                 </span>
               </div>
-              <p className="text-meta mt-2">
-                Pronóstico: {labels[row.pick]} ({row.markets['1x2'][row.pick].toFixed(1)}%) ·
-                Publicado {new Date(row.published_at).toLocaleString('es')}
+              <h2
+                className="grid items-center gap-3 font-semibold"
+                style={{ gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)', fontSize: 'var(--text-read-size)', color: 'var(--text)' }}
+              >
+                <span className="truncate">{row.home_team}</span>
+                <span className="text-mono px-2 py-0.5 rounded-[var(--radius-sm)]" style={{ background: 'var(--surface-2)' }}>
+                  {row.home_score}–{row.away_score}
+                </span>
+                <span className="truncate text-right">{row.away_team}</span>
+              </h2>
+              <p className="text-meta">
+                Pronóstico: <span style={{ color: 'var(--text)' }}>{labels[row.pick]}</span> (
+                {row.markets['1x2'][row.pick].toFixed(1)}%) · publicado{' '}
+                {new Date(row.published_at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

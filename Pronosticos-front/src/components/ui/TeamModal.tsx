@@ -22,10 +22,15 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
     } else {
       document.body.style.overflow = '';
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
     return () => {
+      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -43,25 +48,16 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
         aria-modal="true"
         aria-label={teamName}
       >
-        <div
-          className="p-5 flex items-center justify-between flex-shrink-0"
-          style={{ borderBottom: '1px solid var(--border)' }}
-        >
+        <div className="panel-band px-5 py-4 flex items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <TeamCrest src={logo} name={teamName} size={48} rounded="lg" />
-            <div>
-              <h3 className="text-title truncate">{teamName}</h3>
+            <div className="min-w-0">
+              <h2 className="truncate font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-card-title-size)' }}>{teamName}</h2>
               <p className="text-meta">Estadísticas de demostración</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="focus-ring p-2 rounded-lg transition-colors hover:bg-white/5"
-            style={{ color: 'var(--text-muted)' }}
-            aria-label="Cerrar"
-          >
-            <X size={20} />
+          <button type="button" onClick={onClose} className="icon-btn -mr-2" aria-label="Cerrar">
+            <X size={20} aria-hidden />
           </button>
         </div>
 
@@ -71,28 +67,25 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
               <div
                 className="mb-5 p-4"
                 style={{
-                  background: 'var(--surface2)',
-                  border: '1px solid var(--border)',
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
                   borderRadius: 'var(--radius-lg)',
                 }}
               >
-                <h4
-                  className="text-meta uppercase tracking-wider font-bold mb-3 flex items-center gap-2"
-                  style={{ color: 'var(--text-dim)' }}
-                >
-                  <Trophy size={14} style={{ color: 'var(--accent)' }} /> Distribución de resultados
-                </h4>
+                <h3 className="text-eyebrow mb-3 flex items-center gap-2">
+                  <Trophy size={14} aria-hidden /> Distribución de resultados
+                </h3>
                 <div
-                  className="flex h-2.5 rounded-full overflow-hidden mb-3"
-                  style={{ background: 'var(--border)' }}
+                  className="flex h-2.5 rounded-full overflow-hidden mb-3 gap-0.5"
+                  style={{ background: 'var(--track)' }}
                 >
-                  <div style={{ width: `${stats.winPct}%`, background: 'var(--success)' }} title="Victorias" />
+                  <div style={{ width: `${stats.winPct}%`, background: 'var(--value)' }} title="Victorias" />
                   <div style={{ width: `${stats.drawPct}%`, background: 'var(--text-dim)' }} title="Empates" />
                   <div style={{ width: `${stats.lossPct}%`, background: 'var(--danger)' }} title="Derrotas" />
                 </div>
                 <div className="flex justify-between text-meta font-semibold flex-wrap gap-2">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: 'var(--success)' }} />
+                    <span className="w-2 h-2 rounded-full" style={{ background: 'var(--value)' }} />
                     {stats.winPct}% Victorias
                   </span>
                   <span className="flex items-center gap-1.5">
@@ -106,7 +99,7 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                 </div>
               </div>
 
-              <div className="flex gap-1 mb-4" style={{ borderBottom: '1px solid var(--border)' }}>
+              <div className="tabs-underline mb-4" role="tablist" aria-label="Secciones del equipo" style={{ paddingInline: 0 }}>
                 {(
                   [
                     { id: 'stats' as const, label: 'Estadísticas' },
@@ -116,14 +109,10 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className="focus-ring px-3 py-2 text-sm font-semibold transition border-b-2 -mb-px"
-                    style={{
-                      color: activeTab === tab.id ? 'var(--text)' : 'var(--text-muted)',
-                      borderColor: activeTab === tab.id ? 'var(--accent)' : 'transparent',
-                      background: activeTab === tab.id ? 'var(--accent-bg)' : 'transparent',
-                      borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-                    }}
+                    className="tabs-underline__tab"
                   >
                     {tab.label}
                   </button>
@@ -132,29 +121,21 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
 
               {activeTab === 'stats' && (
                 <div className="stack-dense" style={{ gap: 'var(--space-4)' }}>
-                  <h4
-                    className="text-meta uppercase tracking-wider font-bold flex items-center gap-2"
-                    style={{ color: 'var(--text-dim)' }}
-                  >
-                    <Activity size={14} style={{ color: 'var(--success)' }} /> Rendimiento en campo
-                  </h4>
+                  <h3 className="text-eyebrow flex items-center gap-2">
+                    <Activity size={14} aria-hidden /> Rendimiento en campo
+                  </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    <StatCard label="Posesión" value={`${stats.possessionAvg}%`} accent />
+                    <StatCard label="Posesión" value={`${stats.possessionAvg}%`} />
                     <StatCard label="Tiros a puerta" value={stats.shotsOnTarget} />
                     <StatCard label="Balones recup." value={stats.tacklesWon} />
                     <StatCard label="Despejes" value={stats.clearances} muted />
                   </div>
 
-                  <h4
-                    className="text-meta uppercase tracking-wider font-bold"
-                    style={{ color: 'var(--text-dim)' }}
-                  >
-                    Disciplina y balón parado
-                  </h4>
+                  <h3 className="text-eyebrow">Disciplina y balón parado</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     <StatCard label="Corners" value={stats.corners} />
-                    <StatCard label="Faltas" value={stats.foulsCommitted} accent />
-                    <StatCard label="Amarillas" value={stats.yellows} warn />
+                    <StatCard label="Faltas" value={stats.foulsCommitted} />
+                    <StatCard label="Amarillas" value={stats.yellows} />
                     <StatCard label="Rojas" value={stats.reds} danger />
                   </div>
                 </div>
@@ -168,8 +149,8 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                         key={i}
                         className="flex items-center justify-between gap-3 px-3 py-2.5"
                         style={{
-                          background: 'var(--surface2)',
-                          border: '1px solid var(--border)',
+                          background: 'var(--surface-2)',
+                          border: '1px solid var(--line)',
                           borderRadius: 'var(--radius-md)',
                         }}
                       >
@@ -184,7 +165,7 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                             <p className="text-meta uppercase" style={{ fontSize: 'var(--text-label-size)' }}>
                               Goles
                             </p>
-                            <p className="font-bold text-mono" style={{ color: 'var(--success)' }}>
+                            <p className="font-bold text-mono" style={{ color: 'var(--text)' }}>
                               {p.goals}
                             </p>
                           </div>
@@ -192,7 +173,7 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                             <p className="text-meta uppercase" style={{ fontSize: 'var(--text-label-size)' }}>
                               Asist
                             </p>
-                            <p className="font-bold text-mono" style={{ color: 'var(--success)' }}>
+                            <p className="font-bold text-mono" style={{ color: 'var(--text)' }}>
                               {p.assists}
                             </p>
                           </div>
@@ -200,7 +181,7 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
                             <p className="text-meta uppercase" style={{ fontSize: 'var(--text-label-size)' }}>
                               Tar
                             </p>
-                            <p className="font-bold text-mono" style={{ color: 'var(--accent)' }}>
+                            <p className="font-bold text-mono" style={{ color: 'var(--text)' }}>
                               {p.yellows + p.reds}
                             </p>
                           </div>
@@ -229,39 +210,25 @@ const OpenTeamModal: React.FC<TeamModalProps> = ({ isOpen, onClose, teamName }) 
 const StatCard: React.FC<{
   label: string;
   value: string | number;
-  accent?: boolean;
   muted?: boolean;
-  warn?: boolean;
   danger?: boolean;
-}> = ({ label, value, accent, muted, warn, danger }) => {
-  const color = danger
-    ? 'var(--danger)'
-    : warn
-      ? 'var(--accent)'
-      : accent
-        ? 'var(--accent)'
-        : muted
-          ? 'var(--text-muted)'
-          : 'var(--text)';
-
-  return (
-    <div
-      className="text-center px-3 py-3"
-      style={{
-        background: 'var(--surface2)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-md)',
-      }}
+}> = ({ label, value, muted, danger }) => (
+  <div
+    className="text-center px-3 py-3"
+    style={{
+      background: 'var(--surface-2)',
+      border: '1px solid var(--line)',
+      borderRadius: 'var(--radius-md)',
+    }}
+  >
+    <p className="font-semibold mb-1" style={{ fontSize: 'var(--text-label-size)', color: 'var(--text-muted)' }}>
+      {label}
+    </p>
+    <p
+      className="text-xl font-bold text-mono"
+      style={{ color: danger ? 'var(--danger)' : muted ? 'var(--text-muted)' : 'var(--text)' }}
     >
-      <p
-        className="uppercase font-semibold mb-1"
-        style={{ fontSize: 'var(--text-label-size)', color: 'var(--text-dim)' }}
-      >
-        {label}
-      </p>
-      <p className="text-xl font-bold text-mono" style={{ color }}>
-        {value}
-      </p>
-    </div>
-  );
-};
+      {value}
+    </p>
+  </div>
+);

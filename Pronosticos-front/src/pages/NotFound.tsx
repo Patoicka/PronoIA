@@ -4,10 +4,10 @@ import { ArrowRight } from 'lucide-react';
 export function NotFound() {
   return (
     <section className="fade-in empty-state" style={{ marginTop: '2rem' }}>
-      <p className="text-mono" style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.8125rem' }}>
+      <p className="text-mono" style={{ color: 'var(--text-muted)', fontWeight: 700, fontSize: 'var(--text-meta-size)' }}>
         404
       </p>
-      <h1 className="text-title mt-1" style={{ fontSize: '1.25rem' }}>
+      <h1 className="text-section mt-1">
         No encontramos esta página
       </h1>
       <p className="text-meta mt-2" style={{ color: 'var(--text-muted)' }}>
@@ -16,19 +16,9 @@ export function NotFound() {
       <div className="flex flex-wrap justify-center gap-2 mt-4">
         <NavLink to="/predictions" className="btn-primary">
           Ver predicciones
-          <ArrowRight size={16} />
+          <ArrowRight size={16} aria-hidden />
         </NavLink>
-        <NavLink
-          to="/"
-          className="focus-ring inline-flex items-center text-meta font-semibold"
-          style={{
-            height: '2.875rem',
-            padding: '0 1.25rem',
-            border: '1px solid var(--border)',
-            borderRadius: '0.5rem',
-            color: 'var(--text-muted)',
-          }}
-        >
+        <NavLink to="/" className="btn-secondary">
           Ir al inicio
         </NavLink>
       </div>

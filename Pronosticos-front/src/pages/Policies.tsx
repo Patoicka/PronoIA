@@ -15,7 +15,7 @@ export const Policies: React.FC = () => (
     style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '46rem', width: '100%', marginInline: 'auto' }}
   >
     <div>
-      <h1 className="text-title mb-0.5" style={{ fontSize: '1.5rem' }}>
+      <h1 className="text-page-title mb-1">
         Políticas
       </h1>
       <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
@@ -28,7 +28,7 @@ export const Policies: React.FC = () => (
         <a
           key={s.id}
           href={`#${s.id}`}
-          className="badge-soft focus-ring"
+          className="chip-link"
           onClick={(e) => {
             e.preventDefault();
             document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });

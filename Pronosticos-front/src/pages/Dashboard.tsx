@@ -169,7 +169,7 @@ export const Dashboard: React.FC = () => {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* —— Hero: altura por contenido, sin overflow que recorte el CTA —— */}
-      <header className="fade-in relative full-bleed hero-compact">
+      <header className="fade-in relative full-bleed hero-compact" data-theme="dark" style={{ color: 'var(--text)' }}>
         <div className="absolute inset-0 z-0" style={{ background: 'var(--bg)' }} aria-hidden />
 
         <div
@@ -193,8 +193,8 @@ export const Dashboard: React.FC = () => {
             className="absolute inset-0"
             style={{
               background: `
-                linear-gradient(90deg, var(--bg) 0%, rgba(11,17,32,0.7) 12%, rgba(11,17,32,0.25) 32%, transparent 46%),
-                linear-gradient(180deg, rgba(11,17,32,0.12) 0%, transparent 36%, rgba(11,17,32,0.42) 100%)
+                linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 12%, color-mix(in srgb, var(--bg) 25%, transparent) 32%, transparent 46%),
+                linear-gradient(180deg, color-mix(in srgb, var(--bg) 12%, transparent) 0%, transparent 36%, color-mix(in srgb, var(--bg) 42%, transparent) 100%)
               `,
             }}
           />
@@ -214,17 +214,14 @@ export const Dashboard: React.FC = () => {
           className="absolute inset-0 z-0 sm:hidden"
           style={{
             background:
-              'linear-gradient(180deg, rgba(11,17,32,0.78) 0%, rgba(11,17,32,0.92) 60%, var(--bg) 100%)',
+              'linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 60%, var(--bg) 100%)',
           }}
           aria-hidden
         />
 
         <div className="relative z-10 full-bleed-inner" style={{ isolation: 'isolate' }}>
           <div style={{ maxWidth: '46rem' }}>
-            <p
-              className="uppercase tracking-[0.2em] font-medium mb-2"
-              style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}
-            >
+            <p className="text-eyebrow mb-2">
               Predicciones de fútbol
             </p>
             <h1
@@ -239,13 +236,13 @@ export const Dashboard: React.FC = () => {
             >
               <span className="block sm:whitespace-nowrap">El fútbol tiene números.</span>
               <span className="block sm:whitespace-nowrap">
-                <span style={{ color: 'var(--accent)' }}>Kronos</span> los interpreta.
+                <span style={{ color: 'var(--brand)' }}>Kronos</span> los interpreta.
               </span>
             </h1>
             <p
               className="mb-5"
               style={{
-                color: 'var(--text-muted)',
+                color: 'var(--text-body)',
                 maxWidth: '32rem',
                 fontSize: 'clamp(0.9375rem, 1.1vw, 1.0625rem)',
                 lineHeight: 1.5,
@@ -255,7 +252,7 @@ export const Dashboard: React.FC = () => {
             </p>
             <NavLink to="/predictions" className="btn-primary">
               Explorar predicciones
-              <ArrowRight size={16} />
+              <ArrowRight size={16} aria-hidden />
             </NavLink>
           </div>
         </div>
@@ -265,50 +262,29 @@ export const Dashboard: React.FC = () => {
       <div className="fade-in stagger-1">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-title" style={{ fontSize: '1.25rem' }}>
-              Kronos en números
-            </h2>
-            <p className="text-meta mt-0.5">
+            <h2 className="text-section">Kronos en números</h2>
+            <p className="text-meta mt-1">
               Pronósticos publicados antes de partidos ya jugados en este periodo.
             </p>
           </div>
-          <div
-            className="flex gap-1 p-0.5"
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: '999px',
-            }}
-            role="tablist"
-            aria-label="Periodo"
-          >
+          <div className="segmented" role="group" aria-label="Periodo">
             {(
               [
                 { id: 'today' as const, label: 'Hoy' },
                 { id: '7d' as const, label: 'Últimos 7 días' },
                 { id: '30d' as const, label: 'Últimos 30 días' },
               ] as const
-            ).map((p) => {
-              const active = period === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setPeriod(p.id)}
-                  className="focus-ring px-3 py-1.5 text-meta font-semibold transition-colors whitespace-nowrap"
-                  style={{
-                    borderRadius: '999px',
-                    color: active ? 'var(--accent)' : 'var(--text-muted)',
-                    background: active ? 'var(--accent-bg)' : 'transparent',
-                    border: active ? '1px solid var(--accent-border)' : '1px solid transparent',
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={period === p.id}
+                onClick={() => setPeriod(p.id)}
+                className="segmented__btn"
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -360,20 +336,18 @@ export const Dashboard: React.FC = () => {
       <div className="fade-in stagger-2">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-title" style={{ fontSize: '1.25rem' }}>
-              Partido destacado
-            </h2>
-            <p className="text-meta mt-0.5">
+            <h2 className="text-section">Partido destacado</h2>
+            <p className="text-meta mt-1">
               El pronóstico con mayor confianza de los próximos 7 días.
             </p>
           </div>
           <NavLink
             to={spotlight?.league ? `/predictions?league=${encodeURIComponent(spotlight.league)}` : '/predictions'}
-            className="inline-flex items-center gap-1 text-meta font-semibold focus-ring"
-            style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
+            className="link-action focus-ring inline-flex items-center gap-1 min-h-[44px]"
+            style={{ fontSize: 'var(--text-control-size)' }}
           >
             Ver todos los partidos
-            <ArrowRight size={12} />
+            <ArrowRight size={14} aria-hidden />
           </NavLink>
         </div>
 
@@ -381,7 +355,7 @@ export const Dashboard: React.FC = () => {
 
         {!loading && error && (
           <div className="error-state">
-            <p className="text-title" style={{ fontSize: '0.95rem', marginBottom: '0.35rem' }}>
+            <p className="text-title" style={{ fontSize: 'var(--text-read-size)', marginBottom: '0.35rem' }}>
               No se pudieron cargar los partidos
             </p>
             <p className="text-meta">{error}</p>
@@ -404,7 +378,7 @@ export const Dashboard: React.FC = () => {
         id="metodologia"
         className="fade-in"
         style={{
-          borderTop: '1px solid var(--border)',
+          borderTop: '1px solid var(--line)',
           paddingTop: '2rem',
           paddingBottom: '1.5rem',
         }}
@@ -440,9 +414,9 @@ export const Dashboard: React.FC = () => {
                 style={{
                   width: '2.75rem',
                   height: '2.75rem',
-                  background: 'var(--accent-bg)',
-                  color: 'var(--accent)',
-                  border: '1px solid var(--accent-border)',
+                  background: 'var(--surface)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--border)',
                 }}
               >
                 {item.icon}
@@ -450,11 +424,11 @@ export const Dashboard: React.FC = () => {
               <div className="min-w-0">
                 <p
                   className="font-semibold mb-1"
-                  style={{ color: 'var(--text)', fontSize: '0.9375rem' }}
+                  style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}
                 >
                   {item.title}
                 </p>
-                <p style={{ color: 'var(--text-dim)', fontSize: '0.8125rem', lineHeight: 1.45 }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)', lineHeight: 1.45 }}>
                   {item.desc}
                 </p>
               </div>
@@ -476,24 +450,19 @@ const BacktestNote: React.FC<{ backtest: ModelBacktest }> = ({ backtest }) => {
   const since = formatMonthYear(backtest.from);
   return (
     <div
-      className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-5 py-4"
-      style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        borderRadius: '0.875rem',
-      }}
+      className="panel mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-5 py-4"
     >
       <p
         className="text-mono font-bold flex-shrink-0"
-        style={{ fontSize: '1.5rem', color: 'var(--accent)', letterSpacing: '-0.02em' }}
+        style={{ fontSize: '1.625rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
       >
         {formatPct(backtest.accuracy)}
       </p>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold" style={{ color: 'var(--text)', fontSize: '0.9375rem' }}>
+        <p className="font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>
           Acierto histórico del resultado final
         </p>
-        <p className="text-meta mt-0.5" style={{ lineHeight: 1.45 }}>
+        <p className="text-meta mt-0.5 measure" style={{ lineHeight: 1.5, fontSize: 'var(--text-control-size)' }}>
           Probado en {backtest.matches.toLocaleString('es')} partidos
           {since ? ` jugados desde ${since}` : ''} que el modelo no vio al entrenar
           {backtest.baselineAccuracy != null
@@ -503,11 +472,11 @@ const BacktestNote: React.FC<{ backtest: ModelBacktest }> = ({ backtest }) => {
       </div>
       <NavLink
         to="/metodologia"
-        className="inline-flex items-center gap-1 text-meta font-semibold focus-ring flex-shrink-0"
-        style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
+        className="link-action focus-ring inline-flex items-center gap-1 flex-shrink-0 min-h-[44px]"
+        style={{ fontSize: 'var(--text-control-size)' }}
       >
         Cómo lo medimos
-        <ArrowRight size={12} />
+        <ArrowRight size={14} aria-hidden />
       </NavLink>
     </div>
   );
@@ -520,35 +489,20 @@ const StatCard: React.FC<{
   hint: string;
   tone?: 'info' | 'success' | 'muted' | 'accent' | 'danger';
 }> = ({ icon, label, value, hint, tone = 'info' }) => {
-  const iconColor =
+  // Verde solo para aciertos y rojo para fallos; el resto, neutro.
+  const [iconColor, iconBg] =
     tone === 'success'
-      ? 'var(--success)'
+      ? ['var(--value)', 'var(--value-bg)']
       : tone === 'danger'
-        ? 'var(--danger)'
-        : tone === 'muted'
-          ? 'var(--text-dim)'
-          : tone === 'accent'
-            ? 'var(--accent)'
-            : '#38BDF8'; /* azul discreto */
-
-  const iconBg =
-    tone === 'success'
-      ? 'var(--success-bg)'
-      : tone === 'danger'
-        ? 'var(--danger-bg)'
-        : tone === 'muted'
-          ? 'rgba(123,139,165,0.12)'
-          : tone === 'accent'
-            ? 'var(--accent-bg)'
-            : 'rgba(56,189,248,0.12)';
+        ? ['var(--danger)', 'var(--danger-bg)']
+        : tone === 'accent'
+          ? ['var(--pick-text)', 'var(--pick-soft)']
+          : ['var(--text-muted)', 'var(--surface-2)'];
 
   return (
     <div
-      className="surface-depth flex items-center gap-4 px-5 py-5"
-      style={{
-        borderRadius: '0.875rem',
-        minHeight: '7.75rem',
-      }}
+      className="panel flex items-center gap-4 px-5 py-5"
+      style={{ minHeight: '7.75rem' }}
     >
       <span
         className="flex-shrink-0 w-13 h-13 rounded-full flex items-center justify-center"
@@ -564,7 +518,7 @@ const StatCard: React.FC<{
       <div className="min-w-0 flex-1">
         <p
           className="font-semibold mb-1 truncate"
-          style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}
+          style={{ fontSize: 'var(--text-control-size)', color: 'var(--text-muted)' }}
         >
           {label}
         </p>
@@ -579,7 +533,7 @@ const StatCard: React.FC<{
         >
           {value}
         </p>
-        <p className="mt-1.5 truncate" style={{ color: 'var(--text-dim)', fontSize: '0.78125rem' }}>
+        <p className="mt-1.5 truncate" style={{ color: 'var(--text-dim)', fontSize: 'var(--text-meta-size)' }}>
           {hint}
         </p>
       </div>
@@ -600,10 +554,9 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
     <button
       type="button"
       onClick={onOpen}
-      className="surface-depth focus-ring w-full text-left transition-colors"
+      className="card focus-ring w-full text-left transition-colors"
       style={{
         cursor: 'pointer',
-        borderRadius: '1rem',
         padding: '1.5rem 1.6rem',
         minHeight: '10.5rem',
       }}
@@ -677,7 +630,7 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
           <div className="flex-1 min-w-0">
             <p
               className="uppercase font-bold tracking-wider mb-2.5"
-              style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}
+              style={{ fontSize: 'var(--text-label-size)', color: 'var(--text-muted)' }}
             >
               Nuestra predicción
             </p>
@@ -689,8 +642,8 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
                     key={p.key}
                     className="flex-1 text-center px-2 py-2.5"
                     style={{
-                      background: active ? 'var(--accent-bg)' : 'transparent',
-                      border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                      background: active ? 'var(--pick)' : 'var(--surface)',
+                      border: `1px solid ${active ? 'var(--pick)' : 'var(--border)'}`,
                       borderRadius: '0.625rem',
                       minHeight: '3.75rem',
                     }}
@@ -700,7 +653,7 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
                       style={{
                         fontSize: 'clamp(1.05rem, 1.4vw, 1.2rem)',
                         lineHeight: 1.1,
-                        color: active ? 'var(--accent)' : 'var(--text)',
+                        color: active ? 'var(--pick-fg)' : 'var(--text)',
                         letterSpacing: '-0.02em',
                       }}
                     >
@@ -709,8 +662,8 @@ const SpotlightCard: React.FC<{ match: Match; onOpen: () => void }> = ({ match, 
                     <p
                       className="mt-1.5 font-semibold"
                       style={{
-                        fontSize: '0.75rem',
-                        color: active ? 'var(--accent)' : 'var(--text-dim)',
+                        fontSize: 'var(--text-label-size)',
+                        color: active ? 'var(--pick-fg-muted)' : 'var(--text-muted)',
                       }}
                     >
                       {p.label}
