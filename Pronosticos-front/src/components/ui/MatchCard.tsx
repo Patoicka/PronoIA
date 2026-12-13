@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
@@ -48,6 +48,36 @@ const ProbCell: React.FC<{ label: string; value: number; active: boolean }> = ({
       }}
     >
       {label}
+    </p>
+  </div>
+);
+
+/** Pronóstico reservado a usuarios con sesión: se ve que existe, no su valor. */
+const LockedPick: React.FC<{ align: 'end' | 'center' }> = ({ align }) => (
+  <div className={`flex flex-col gap-1 ${align === 'end' ? 'items-end' : 'items-center'}`}>
+    <div className="flex gap-1.5" aria-hidden>
+      {['Local', 'Empate', 'Visita'].map((label) => (
+        <div
+          key={label}
+          className="flex-1 text-center flex flex-col items-center justify-center"
+          style={{
+            minWidth: '4.75rem',
+            maxWidth: '5.5rem',
+            height: '2.875rem',
+            background: 'rgba(11, 17, 32, 0.4)',
+            border: '1px dashed rgba(120, 150, 210, 0.22)',
+            borderRadius: '0.5rem',
+          }}
+        >
+          <Lock size={14} style={{ color: 'var(--text-dim)' }} />
+          <p className="mt-1 font-semibold leading-none" style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+            {label}
+          </p>
+        </div>
+      ))}
+    </div>
+    <p className="text-meta font-semibold" style={{ color: 'var(--accent)' }}>
+      Crea una cuenta gratis para verlo
     </p>
   </div>
 );
@@ -157,6 +187,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({
                 <ProbCell label="Empate" value={mm.draw} active={top === 'X'} />
                 <ProbCell label="Visita" value={mm.win2} active={top === '2'} />
               </div>
+            ) : match.locked ? (
+              <LockedPick align="end" />
             ) : (
               <p className="text-meta py-2 text-right" style={{ color: 'var(--text-muted)' }}>
                 Sin predicción disponible
@@ -234,6 +266,16 @@ export const MatchCard: React.FC<MatchCardProps> = ({
               <ProbCell label="Empate" value={mm.draw} active={top === 'X'} />
               <ProbCell label="Visita" value={mm.win2} active={top === '2'} />
             </div>
+          </div>
+        ) : match.locked ? (
+          <div>
+            <p
+              className="uppercase font-semibold tracking-wide mb-1.5 text-center"
+              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
+            >
+              Nuestra predicción
+            </p>
+            <LockedPick align="center" />
           </div>
         ) : (
           <p className="text-meta text-center" style={{ color: 'var(--text-muted)' }}>

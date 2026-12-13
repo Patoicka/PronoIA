@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowRight, Calendar, ChevronDown } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronDown, Lock } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { leaguesList } from '../data/leagues';
 import type { Match } from '../types/match';
@@ -16,6 +16,7 @@ import { MatchModal } from '../components/ui/MatchModal';
 import { MatchRoundNav } from '../components/ui/MatchRoundNav';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
+import { useAuth } from '../context/useAuth';
 
 
 const DEFAULT_LEAGUE = 'Premier League';
@@ -30,11 +31,14 @@ type SortMode = 'date' | 'conf';
 
 export const Predictions: React.FC = () => {
   const navigate = useNavigate();
+  const { user, token, openAuth } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedLeague = resolveLeague(searchParams.get('league'));
   // Resultado de la última descarga; la caché del módulo cubre lo ya visitado.
   const [fetched, setFetched] = useState<{
     league: string;
+    /** Sesión con la que se descargó: al entrar o salir se vuelve a pedir. */
+    session: string | null;
     matches: Match[];
     error: string | null;
   } | null>(null);
@@ -50,7 +54,7 @@ export const Predictions: React.FC = () => {
   // Liga ya visitada: se pinta al instante desde la caché; si está vieja se
   // refresca en segundo plano sin loader.
   const cached = peekLeagueMatches(selectedLeague);
-  const current = fetched?.league === selectedLeague ? fetched : null;
+  const current = fetched?.league === selectedLeague && fetched.session === token ? fetched : null;
   const matches = useMemo(
     () => current?.matches ?? cached?.data ?? [],
     [current, cached?.data],
@@ -66,24 +70,25 @@ export const Predictions: React.FC = () => {
     const controller = new AbortController();
     getLeagueMatches(selectedLeague, controller.signal)
       .then((data) => {
-        if (!cancelled) setFetched({ league: selectedLeague, matches: data, error: null });
+        if (!cancelled) setFetched({ league: selectedLeague, session: token, matches: data, error: null });
       })
       .catch((e: unknown) => {
         if (cancelled) return;
         const msg = e instanceof Error ? e.message : 'Error desconocido';
         console.error('[Predictions] Error al cargar partidos:', msg, e);
         // Con datos en pantalla, un refresco fallido no los borra.
-        if (!hasCached) setFetched({ league: selectedLeague, matches: [], error: msg });
+        if (!hasCached) setFetched({ league: selectedLeague, session: token, matches: [], error: msg });
       });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [selectedLeague, reloadToken, cachedFresh, hasCached]);
+  }, [selectedLeague, reloadToken, cachedFresh, hasCached, token]);
 
   const { selected: selectedMatch, open: openMatch, close: closeMatch } = useMatchParam(matches);
 
   const rounds = useMemo(() => buildRoundOptions(matches), [matches]);
+  const lockedCount = useMemo(() => matches.filter((m) => m.locked).length, [matches]);
 
   const effectiveRoundKey = roundKey && rounds.some((r) => r.key === roundKey)
     ? roundKey : pickDefaultRound(rounds, matches);
@@ -150,6 +155,33 @@ export const Predictions: React.FC = () => {
       />
 
       {loading && <PageLoader />}
+
+      {!loading && !error && !user && lockedCount > 0 && (
+        <div
+          className="flex items-center justify-between gap-3 flex-wrap px-4 py-3"
+          style={{
+            background: 'var(--accent-bg)',
+            border: '1px solid var(--accent-border)',
+            borderRadius: '0.75rem',
+          }}
+        >
+          <p className="text-sm flex items-center gap-2" style={{ color: 'var(--text)' }}>
+            <Lock size={14} style={{ color: 'var(--accent)' }} aria-hidden />
+            Sin cuenta ves los {matches.length - lockedCount} partidos más próximos de {matches.length} en{' '}
+            {selectedLeague}. Crea una cuenta gratis para ver el resto.
+          </p>
+          <button
+            type="button"
+            className="focus-ring text-sm font-bold"
+            style={{ color: 'var(--accent)' }}
+            onClick={() =>
+              openAuth({ register: true, reason: 'Crea tu cuenta gratis para ver todos los pronósticos.' })
+            }
+          >
+            Crear cuenta gratis
+          </button>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {!loading && !error && rounds.length > 0 && (

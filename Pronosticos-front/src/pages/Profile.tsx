@@ -150,11 +150,10 @@ export const Profile: React.FC = () => {
             />
             <ProfileField
               icon={<User size={15} />}
-              label="Apellidos"
+              label="Apellidos (opcional)"
               type="text"
               value={form.apellidos}
               onChange={set('apellidos')}
-              required
             />
             <ProfileField
               icon={<Mail size={15} />}

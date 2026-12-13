@@ -1,6 +1,6 @@
 import { apiIdForLeague } from '../data/leagues';
 import type { ApiMatch, Match } from '../types/match';
-import { apiJson } from './api';
+import { apiJson, getAuthToken } from './api';
 import { mapApiMatch } from './mapApiMatch';
 
 /**
@@ -9,6 +9,8 @@ import { mapApiMatch } from './mapApiMatch';
  * - Vieja: se muestra al instante y se refresca en segundo plano.
  * - Peticiones simultáneas de la misma liga comparten una sola llamada.
  * Los errores no se guardan: el siguiente intento vuelve a pedir.
+ * La clave incluye la sesión: con cuenta el back devuelve todos los pronósticos,
+ * sin ella solo unos pocos; al entrar o salir no se reutiliza la otra versión.
  */
 const FRESH_MS = 5 * 60 * 1000;
 
@@ -19,6 +21,10 @@ interface Entry {
 }
 
 const cache = new Map<string, Entry>();
+
+function cacheKey(leagueName: string): string {
+  return `${getAuthToken() ?? 'anon'}|${leagueName}`;
+}
 
 async function fetchLeague(leagueName: string): Promise<Match[]> {
   const leagueId = apiIdForLeague(leagueName);
@@ -33,7 +39,7 @@ async function fetchLeague(leagueName: string): Promise<Match[]> {
 
 /** Datos ya descargados de la liga (aunque estén viejos) y si siguen frescos. */
 export function peekLeagueMatches(leagueName: string): { data: Match[]; fresh: boolean } | null {
-  const entry = cache.get(leagueName);
+  const entry = cache.get(cacheKey(leagueName));
   if (!entry?.data) return null;
   return { data: entry.data, fresh: Date.now() - entry.fetchedAt < FRESH_MS };
 }
@@ -43,7 +49,8 @@ export function peekLeagueMatches(leagueName: string): { data: Match[]; fresh: b
  * `signal` solo deja de esperar: no cancela la descarga compartida.
  */
 export function getLeagueMatches(leagueName: string, signal?: AbortSignal): Promise<Match[]> {
-  const entry = cache.get(leagueName) ?? { fetchedAt: 0 };
+  const key = cacheKey(leagueName);
+  const entry = cache.get(key) ?? { fetchedAt: 0 };
   if (entry.data && Date.now() - entry.fetchedAt < FRESH_MS) return Promise.resolve(entry.data);
 
   if (!entry.inflight) {
@@ -56,7 +63,7 @@ export function getLeagueMatches(leagueName: string, signal?: AbortSignal): Prom
       .finally(() => {
         entry.inflight = undefined;
       });
-    cache.set(leagueName, entry);
+    cache.set(key, entry);
   }
 
   if (!signal) return entry.inflight;

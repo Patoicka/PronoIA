@@ -1,8 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { X, Mail, Lock, User, Phone, Calendar, Eye, EyeOff } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import { DEFAULT_COUNTRY_CODE, dialForCountry } from '../../data/countryDialCodes';
-import { DialCodeSelect } from './DialCodeSelect';
 import { apiUrl } from '../../lib/api';
 
 interface LoginModalProps {
@@ -10,19 +9,17 @@ interface LoginModalProps {
   onClose: () => void;
   /** Abre directamente en modo registro (CTA "Crear cuenta"). */
   startInRegister?: boolean;
+  /** Motivo por el que se pide la cuenta (p. ej. al tocar un pronóstico bloqueado). */
+  reason?: string;
 }
 
 
 const emptyLogin = { correo: '', password: '' };
+// Registro mínimo: el resto del perfil (apellidos, teléfono…) se completa después.
 const emptyRegister = {
   nombres: '',
-  apellidos: '',
-  fecha_nacimiento: '',
   correo: '',
-  countryCode: DEFAULT_COUNTRY_CODE,
-  telefonoLocal: '',
   password: '',
-  password2: '',
 };
 
 function formatApiError(detail: unknown): string {
@@ -45,6 +42,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
   isOpen,
   onClose,
   startInRegister = false,
+  reason,
 }) => {
   const { login, showNotice } = useAuth();
   const titleId = useId();
@@ -58,7 +56,9 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [showRegPass, setShowRegPass] = useState(false);
-  const [showRegPass2, setShowRegPass2] = useState(false);
+  const [isAdult, setIsAdult] = useState(false);
+  /** El registro falló porque el correo ya existe: se ofrece iniciar sesión. */
+  const [emailTaken, setEmailTaken] = useState(false);
 
   const [loginForm, setLoginForm] = useState(emptyLogin);
   const [registerForm, setRegisterForm] = useState(emptyRegister);
@@ -139,30 +139,23 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
     (e: React.ChangeEvent<HTMLInputElement>) =>
       setRegisterForm((f) => ({ ...f, [k]: e.target.value }));
 
+  // El correo escrito pasa de un modo al otro: quien ya tiene cuenta no lo repite.
   const switchMode = (nextRegister: boolean) => {
     setIsRegister(nextRegister);
     setError(null);
-    if (nextRegister) setRegisterForm(emptyRegister);
-    else setLoginForm(emptyLogin);
+    setEmailTaken(false);
+    if (nextRegister) setRegisterForm({ ...emptyRegister, correo: loginForm.correo });
+    else setLoginForm({ ...emptyLogin, correo: registerForm.correo });
     setShowLoginPass(false);
     setShowRegPass(false);
-    setShowRegPass2(false);
-  };
-
-  const selectedDial = dialForCountry(registerForm.countryCode);
-
-  const buildPhone = (): string | undefined => {
-    const local = registerForm.telefonoLocal.replace(/\D/g, '');
-    if (!local) return undefined;
-    return `${selectedDial}${local}`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (isRegister && registerForm.password !== registerForm.password2) {
-      setError('Las contraseñas no coinciden');
+    if (isRegister && !isAdult) {
+      setError('Confirma que eres mayor de 18 años para crear la cuenta');
       return;
     }
 
@@ -172,11 +165,9 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
       const body = isRegister
         ? {
             nombres: registerForm.nombres,
-            apellidos: registerForm.apellidos,
-            fecha_nacimiento: registerForm.fecha_nacimiento || undefined,
             correo: registerForm.correo,
-            telefono: buildPhone(),
             password: registerForm.password,
+            mayor_de_edad: isAdult,
           }
         : { correo: loginForm.correo, password: loginForm.password };
 
@@ -189,6 +180,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(formatApiError(data.detail) || `Error ${res.status}`);
+        setEmailTaken(isRegister && res.status === 409);
         return;
       }
 
@@ -207,9 +199,10 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
     }
   };
 
-  return (
+  // Portal a <body>: debe quedar por encima del modal de partido, que también vive ahí.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-5 auth-backdrop"
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 sm:p-5 auth-backdrop"
       onClick={() => {
         if (!loading) onClose();
       }}
@@ -222,7 +215,7 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
         className="auth-panel fade-in w-full flex flex-col"
         style={{
           animationDuration: '0.22s',
-          maxWidth: isRegister ? '38rem' : '28rem',
+          maxWidth: '28rem',
           maxHeight: 'calc(100dvh - 32px)',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -258,7 +251,9 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
               {isRegister ? 'Crear cuenta' : 'Bienvenido'}
             </h2>
             <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
-              {isRegister ? 'Gratis. Solo nombre, correo y contraseña son obligatorios.' : 'Inicia sesión para continuar'}
+              {isRegister
+                ? reason ?? 'Gratis. Con tu cuenta ves todos los pronósticos y el análisis con IA.'
+                : 'Inicia sesión para ver todos los pronósticos.'}
             </p>
           </div>
         </div>
@@ -274,74 +269,17 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
           >
             {isRegister ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    icon={<User size={16} />}
-                    type="text"
-                    name="reg_nombres"
-                    placeholder="Nombre(s)"
-                    label="Nombres"
-                    value={registerForm.nombres}
-                    onChange={setRegister('nombres')}
-                    required
-                    autoComplete="given-name"
-                  />
-                  <Field
-                    icon={<User size={16} />}
-                    type="text"
-                    name="reg_apellidos"
-                    placeholder="Apellido(s)"
-                    label="Apellidos"
-                    value={registerForm.apellidos}
-                    onChange={setRegister('apellidos')}
-                    required
-                    autoComplete="family-name"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    icon={<Calendar size={16} />}
-                    type="date"
-                    name="reg_fecha"
-                    placeholder=""
-                    label="Fecha de nacimiento (opcional)"
-                    value={registerForm.fecha_nacimiento}
-                    onChange={setRegister('fecha_nacimiento')}
-                    autoComplete="bday"
-                  />
-                  <div>
-                    <label className="auth-label" htmlFor="reg_telefono">
-                      Teléfono (opcional)
-                    </label>
-                    <div className="flex gap-2">
-                      <DialCodeSelect
-                        value={registerForm.countryCode}
-                        onChange={(c) => setRegisterForm((f) => ({ ...f, countryCode: c.code }))}
-                      />
-                      <div className="relative flex-1 min-w-0">
-                        <span
-                          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                          style={{ color: 'var(--text-dim)' }}
-                          aria-hidden
-                        >
-                          <Phone size={16} />
-                        </span>
-                        <input
-                          id="reg_telefono"
-                          type="tel"
-                          name="reg_telefono"
-                          inputMode="numeric"
-                          placeholder="55 0000 0000"
-                          value={registerForm.telefonoLocal}
-                          onChange={setRegister('telefonoLocal')}
-                          autoComplete="tel-national"
-                          className="field-input"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <Field
+                  icon={<User size={16} />}
+                  type="text"
+                  name="reg_nombres"
+                  placeholder="¿Cómo te llamas?"
+                  label="Nombre"
+                  value={registerForm.nombres}
+                  onChange={setRegister('nombres')}
+                  required
+                  autoComplete="given-name"
+                />
 
                 <Field
                   icon={<Mail size={16} />}
@@ -355,40 +293,38 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                   autoComplete="email"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field
-                    icon={<Lock size={16} />}
-                    type={showRegPass ? 'text' : 'password'}
-                    name="reg_password"
-                    placeholder="••••••••"
-                    label="Contraseña"
-                    value={registerForm.password}
-                    onChange={setRegister('password')}
+                <Field
+                  icon={<Lock size={16} />}
+                  type={showRegPass ? 'text' : 'password'}
+                  name="reg_password"
+                  placeholder="••••••••"
+                  label="Contraseña"
+                  value={registerForm.password}
+                  onChange={setRegister('password')}
+                  required
+                  minLength={8}
+                  hint="Mínimo 8 caracteres"
+                  autoComplete="new-password"
+                  toggle={{
+                    shown: showRegPass,
+                    onToggle: () => setShowRegPass((v) => !v),
+                  }}
+                />
+
+                <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+                  <input
+                    type="checkbox"
+                    name="reg_mayor_edad"
+                    checked={isAdult}
+                    onChange={(e) => setIsAdult(e.target.checked)}
                     required
-                    minLength={8}
-                    hint="Mínimo 8 caracteres"
-                    autoComplete="new-password"
-                    toggle={{
-                      shown: showRegPass,
-                      onToggle: () => setShowRegPass((v) => !v),
-                    }}
+                    className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--accent)]"
                   />
-                  <Field
-                    icon={<Lock size={16} />}
-                    type={showRegPass2 ? 'text' : 'password'}
-                    name="reg_password2"
-                    placeholder="••••••••"
-                    label="Confirmar contraseña"
-                    value={registerForm.password2}
-                    onChange={setRegister('password2')}
-                    required
-                    autoComplete="new-password"
-                    toggle={{
-                      shown: showRegPass2,
-                      onToggle: () => setShowRegPass2((v) => !v),
-                    }}
-                  />
-                </div>
+                  <span>
+                    Soy mayor de 18 años. Entiendo que los pronósticos son probabilidades, no
+                    garantías.
+                  </span>
+                </label>
               </>
             ) : (
               <>
@@ -428,6 +364,18 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
                 role="alert"
               >
                 {error}
+                {emailTaken && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode(false)}
+                      className="font-bold underline focus-ring rounded-sm"
+                    >
+                      Iniciar sesión con este correo
+                    </button>
+                  </>
+                )}
               </p>
             )}
 
@@ -453,7 +401,8 @@ const OpenLoginModal: React.FC<LoginModalProps> = ({
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

@@ -9,20 +9,14 @@ function isKnownTeam(name: string): boolean {
 }
 
 export function mapApiMatch(m: ApiMatch, league: string, leagueId?: number): Match | null {
+  if (!isKnownTeam(m.home_team) || !isKnownTeam(m.away_team)) return null;
   const markets = m.markets;
   const x12 = markets?.['1x2'];
-  if (!x12) return null;
-  if (!isKnownTeam(m.home_team) || !isKnownTeam(m.away_team)) return null;
+  const locked = m.locked === true && !x12;
+  if (!x12 && !locked) return null;
 
-  const h = x12.home ?? 0;
-  const d = x12.draw ?? 0;
-  const a = x12.away ?? 0;
-  const top = Math.max(h, d, a);
-  const pick = top === d ? 'X' : top === h ? '1' : '2';
   const status = m.status as string | undefined;
-  const isLive = status === 'LIVE' || status === 'HT';
-
-  return {
+  const base = {
     id: typeof m.match_id === 'number' ? m.match_id : undefined,
     home: m.home_team,
     away: m.away_team,
@@ -33,19 +27,32 @@ export function mapApiMatch(m: ApiMatch, league: string, leagueId?: number): Mat
     totalMatchdays: typeof m.total_jornadas === 'number' ? m.total_jornadas : undefined,
     stage: m.stage || undefined,
     stageLabel: m.stage_label || undefined,
-    analysis: m.analysis || undefined,
-    extMarkets:     m.ext_markets ?? undefined,
     leagueId,
-    oddsRaw:        m.odds_raw ?? undefined,
-    totalsRaw:      m.totals_raw ?? undefined,
-    bttsRaw:        m.btts_raw ?? undefined,
+    oddsRaw: m.odds_raw ?? undefined,
+    totalsRaw: m.totals_raw ?? undefined,
+    bttsRaw: m.btts_raw ?? undefined,
     featuresSource: m.features_source,
     sortDate: m.date,
-    conf: Math.round(top),
-    pick,
     odds: '—',
     league,
-    live: isLive,
+    live: status === 'LIVE' || status === 'HT',
+  };
+
+  // Sin sesión: el partido aparece en el calendario, sin probabilidades.
+  if (!x12 || !markets) return { ...base, conf: 0, pick: '', locked: true };
+
+  const h = x12.home ?? 0;
+  const d = x12.draw ?? 0;
+  const a = x12.away ?? 0;
+  const top = Math.max(h, d, a);
+  const pick = top === d ? 'X' : top === h ? '1' : '2';
+
+  return {
+    ...base,
+    analysis: m.analysis || undefined,
+    extMarkets: m.ext_markets ?? undefined,
+    conf: Math.round(top),
+    pick,
     multiMarkets: {
       win1: h,
       draw: d,

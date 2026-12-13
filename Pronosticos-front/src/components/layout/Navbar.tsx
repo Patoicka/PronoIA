@@ -16,11 +16,9 @@ const NAV_LINKS: {
 ];
 
 export const Navbar: React.FC = () => {
-  const { user, logout, notice, clearNotice } = useAuth();
+  const { user, logout, notice, clearNotice, authPrompt, openAuth, closeAuth } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [loginAsRegister, setLoginAsRegister] = useState(false);
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef<HTMLDivElement>(null);
 
@@ -64,10 +62,7 @@ export const Navbar: React.FC = () => {
     navigate('/');
   };
 
-  const openLogin = (asRegister = false) => {
-    setLoginAsRegister(asRegister);
-    setLoginOpen(true);
-  };
+  const openLogin = (asRegister = false) => openAuth({ register: asRegister });
 
   return (
     <>
@@ -301,9 +296,10 @@ export const Navbar: React.FC = () => {
       )}
 
       <LoginModal
-        isOpen={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        startInRegister={loginAsRegister}
+        isOpen={!!authPrompt}
+        onClose={closeAuth}
+        startInRegister={authPrompt?.register ?? false}
+        reason={authPrompt?.reason}
       />
     </>
   );

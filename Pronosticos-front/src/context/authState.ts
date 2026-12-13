@@ -15,6 +15,13 @@ export interface AuthNotice {
   text: string;
 }
 
+/** Petición para abrir el modal de acceso desde cualquier pantalla. */
+export interface AuthPrompt {
+  register: boolean;
+  /** Por qué se pide la cuenta; se muestra bajo el título del modal. */
+  reason?: string;
+}
+
 export interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
@@ -24,6 +31,9 @@ export interface AuthContextType {
   notice: AuthNotice | null;
   showNotice: (notice: AuthNotice) => void;
   clearNotice: () => void;
+  authPrompt: AuthPrompt | null;
+  openAuth: (prompt?: Partial<AuthPrompt>) => void;
+  closeAuth: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);

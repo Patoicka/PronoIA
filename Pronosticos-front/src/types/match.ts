@@ -117,6 +117,8 @@ export interface Match {
   awayPred?: TeamPrediction;
   playerPreds?: PlayerPrediction[];
   multiMarkets?: MultiMarkets;
+  /** Pronóstico reservado a usuarios con sesión: el back no lo envía. */
+  locked?: boolean;
 }
 
 /** Respuesta de /api/matches/live antes de adaptarla a la vista. */
@@ -138,6 +140,7 @@ export interface ApiMatch {
   odds_raw?: Match['oddsRaw'];
   totals_raw?: Match['totalsRaw'];
   btts_raw?: Match['bttsRaw'];
+  locked?: boolean;
   markets?: {
     '1x2'?: { home: number; draw: number; away: number };
     over15?: number;
@@ -145,6 +148,6 @@ export interface ApiMatch {
     btts?: number;
     dc_1x?: number;
     dc_x2?: number;
-  };
+  } | null;
 }
 

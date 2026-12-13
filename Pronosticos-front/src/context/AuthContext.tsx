@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AuthContext, type AuthNotice, type AuthUser } from './authState';
-import { apiUrl } from '../lib/api';
+import { AuthContext, type AuthNotice, type AuthPrompt, type AuthUser } from './authState';
+import { apiUrl, setAuthToken } from '../lib/api';
 
 const TOKEN_KEY = 'kronos_token';
 const USER_KEY = 'kronos_user';
@@ -23,6 +23,7 @@ function tokenExpiry(token: string): number | null {
 function clearStorage() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  setAuthToken(null);
 }
 
 /** Sesión guardada, descartando la que ya venció. */
@@ -42,14 +43,26 @@ function readStoredSession(): { token: string | null; user: AuthUser | null; exp
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [initial] = useState(readStoredSession);
+  const [initial] = useState(() => {
+    const session = readStoredSession();
+    // Antes del primer render: las páginas piden datos ya con la sesión correcta.
+    setAuthToken(session.token);
+    return session;
+  });
   const [user, setUser] = useState<AuthUser | null>(initial.user);
   const [token, setToken] = useState<string | null>(initial.token);
   const [notice, setNotice] = useState<AuthNotice | null>(initial.expired ? EXPIRED_NOTICE : null);
+  const [authPrompt, setAuthPrompt] = useState<AuthPrompt | null>(null);
+
+  const openAuth = useCallback((prompt?: Partial<AuthPrompt>) => {
+    setAuthPrompt({ register: prompt?.register ?? false, reason: prompt?.reason });
+  }, []);
+  const closeAuth = useCallback(() => setAuthPrompt(null), []);
 
   const login = useCallback((tk: string, u: AuthUser) => {
     localStorage.setItem(TOKEN_KEY, tk);
     localStorage.setItem(USER_KEY, JSON.stringify(u));
+    setAuthToken(tk);
     setToken(tk);
     setUser(u);
     setNotice(null);
@@ -109,7 +122,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, logout, updateUser, notice, showNotice, clearNotice }}
+      value={{
+        user, token, login, logout, updateUser, notice, showNotice, clearNotice,
+        authPrompt, openAuth, closeAuth,
+      }}
     >
       {children}
     </AuthContext.Provider>

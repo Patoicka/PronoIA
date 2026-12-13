@@ -16,6 +16,7 @@ import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
 import type { Match } from '../types/match';
 import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
+import { useAuth } from '../context/useAuth';
 import {
   formatAccuracy,
   getDashboardStats,
@@ -92,6 +93,8 @@ function formatMatchWhen(iso?: string): string {
 }
 
 export const Dashboard: React.FC = () => {
+  // Con sesión el back devuelve todos los pronósticos: al entrar o salir se recarga.
+  const { token } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [allMatches, setAllMatches] = useState<Match[]>(() => cachedDashboardMatches() ?? []);
@@ -145,7 +148,7 @@ export const Dashboard: React.FC = () => {
       cancelled = true;
       controller.abort();
     };
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (location.hash !== '#metodologia') return;
@@ -365,7 +368,7 @@ export const Dashboard: React.FC = () => {
             </p>
           </div>
           <NavLink
-            to="/predictions"
+            to={spotlight?.league ? `/predictions?league=${encodeURIComponent(spotlight.league)}` : '/predictions'}
             className="inline-flex items-center gap-1 text-meta font-semibold focus-ring"
             style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
           >

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, TrendingUp } from 'lucide-react';
+import { X, Lock } from 'lucide-react';
 import { getTeamLogo } from '../../lib/teamLogo';
 import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
 import { LeagueMark } from './LeagueMark';
 import { humanStageLabel } from '../../lib/stageLabel';
+import { useAuth } from '../../context/useAuth';
+import { AiAnalysis } from './AiAnalysis';
 
 interface MatchModalProps {
   isOpen: boolean;
@@ -127,6 +129,7 @@ export const MatchModal: React.FC<MatchModalProps> = (props) =>
   props.isOpen && props.match ? <OpenMatchModal {...props} /> : null;
 
 const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) => {
+  const { openAuth } = useAuth();
   const [tab, setTab] = useState<TabId>('1x2');
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +153,8 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     }, 40);
 
     const onKey = (e: KeyboardEvent) => {
+      // Con el modal de acceso abierto encima, el teclado es suyo.
+      if (document.querySelector('.auth-panel')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onCloseRef.current();
@@ -264,10 +269,10 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
     {
       id: 'analysis',
       label: 'Análisis',
-      show: !!(match.analysis || match.contextSummary || suggested.length),
+      show: !!(match.id != null || match.analysis || match.contextSummary || suggested.length),
     },
   ];
-  const visibleTabs = tabs.filter((t) => t.show);
+  const visibleTabs = match.locked ? [] : tabs.filter((t) => t.show);
   const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : (visibleTabs[0]?.id ?? '1x2');
 
   const dialog = (
@@ -429,6 +434,46 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
 
         {/* Cuerpo con scroll interno */}
         <div className="match-dialog-body stack-dense" style={{ gap: 'var(--space-4)' }}>
+          {match.locked && (
+            <div
+              className="text-center px-4 py-5"
+              style={{
+                background: 'var(--surface2)',
+                border: '1px dashed var(--accent-border)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
+              <Lock size={22} className="mx-auto mb-2" style={{ color: 'var(--accent)' }} />
+              <p className="font-semibold" style={{ color: 'var(--text)' }}>
+                Este pronóstico es para usuarios con cuenta
+              </p>
+              <p className="text-meta mt-1 mx-auto" style={{ color: 'var(--text-muted)', maxWidth: '22rem' }}>
+                Sin cuenta ves los 3 partidos más próximos de cada liga. Con una cuenta gratis ves
+                todos, con mercados de goles y el análisis con IA.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center mt-4">
+                <button
+                  type="button"
+                  className="auth-btn focus-ring"
+                  style={{ width: 'auto', paddingInline: '1.25rem' }}
+                  onClick={() =>
+                    openAuth({ register: true, reason: 'Crea tu cuenta gratis para ver todos los pronósticos.' })
+                  }
+                >
+                  Crear cuenta gratis
+                </button>
+                <button
+                  type="button"
+                  className="focus-ring px-4 py-2 text-sm font-semibold"
+                  style={{ color: 'var(--accent)' }}
+                  onClick={() => openAuth({ register: false })}
+                >
+                  Ya tengo cuenta
+                </button>
+              </div>
+            </div>
+          )}
+
           {activeTab === '1x2' && mm && (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -773,32 +818,7 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                 </>
               )}
 
-              {(match.analysis || match.contextSummary) && (
-                <div
-                  className="px-3 py-3"
-                  style={{
-                    background: 'var(--surface2)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-md)',
-                  }}
-                >
-                  <p
-                    className="text-meta uppercase tracking-wider font-bold mb-2 flex items-center gap-1.5"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    <TrendingUp size={12} /> Análisis modelo
-                  </p>
-                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    {match.analysis || match.contextSummary}
-                  </p>
-                </div>
-              )}
-
-              {!suggested.length && !match.analysis && !match.contextSummary && (
-                <div className="empty-state">
-                  <p className="text-meta">No hay análisis disponible para este partido.</p>
-                </div>
-              )}
+              <AiAnalysis matchId={match.id} fallback={match.analysis || match.contextSummary} />
             </>
           )}
         </div>
