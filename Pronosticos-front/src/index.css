@@ -945,6 +945,20 @@ select:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
+  /* Hasta 1023 px la jornada va en su propia fila y la ocupa entera:
+     sin hueco a la derecha y con las flechas en los extremos */
+  @media (max-width: 1023px) {
+    .predictions-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .round-nav {
+      display: flex;
+    }
+    .round-nav__label {
+      flex: 1 1 auto;
+    }
+  }
 
   /* —— Tarjeta estándar: una sola superficie elevada —— */
   .panel,

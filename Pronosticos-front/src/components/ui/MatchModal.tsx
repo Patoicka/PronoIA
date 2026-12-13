@@ -482,14 +482,14 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
                       return (
                         <div
                           key={key}
-                          className="flex flex-col gap-1.5 px-2.5 py-2.5 rounded-[var(--radius-md)] min-w-0"
+                          className="flex flex-col justify-between gap-1.5 px-2.5 py-2.5 rounded-[var(--radius-md)] min-w-0"
                           style={{
                             background: active ? 'var(--pick-soft)' : 'var(--surface)',
                             border: `1px solid ${active ? 'var(--pick)' : 'var(--border)'}`,
                           }}
                         >
                           <span
-                            className="font-semibold truncate"
+                            className="font-semibold line-clamp-2 break-words leading-snug"
                             style={{ fontSize: 'var(--text-meta-size)', color: active ? 'var(--pick-text)' : 'var(--text-muted)' }}
                           >
                             {label}

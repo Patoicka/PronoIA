@@ -140,7 +140,7 @@ export const Predictions: React.FC = () => {
 
   return (
     <section className="fade-in flex flex-col gap-5 sm:gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-4">
         <div className="min-w-0">
           <h1 className="text-page-title">Predicciones</h1>
           <p className="text-meta mt-1.5 measure" style={{ fontSize: 'var(--text-control-size)' }}>
