@@ -1258,10 +1258,8 @@ select:disabled {
     inset: 0;
     z-index: 1000;
     display: grid;
-    /* Anclado arriba: al cambiar de pestaña la cabecera no se mueve y el alto
-       se ajusta al contenido, sin huecos para igualar pestañas */
-    place-items: start center;
-    padding: max(1rem, 5dvh) 1rem 1rem;
+    place-items: center;
+    padding: 1rem;
     overflow: hidden;
     background: var(--overlay);
   }

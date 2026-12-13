@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Lock } from 'lucide-react';
 import { getTeamLogo } from '../../lib/teamLogo';
@@ -224,6 +224,22 @@ const OpenMatchModal: React.FC<MatchModalProps> = ({ isOpen, onClose, match }) =
       previouslyFocused.current?.focus?.();
     };
   }, [isOpen]);
+
+  /**
+   * Escritorio: el modal va centrado y fija como alto mínimo el de Resumen al abrir.
+   * Así la cabecera no salta al cambiar a una pestaña más corta; una más larga crece.
+   * En móvil es una hoja a pantalla completa y no hace falta.
+   */
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el || !window.matchMedia('(min-width: 640px)').matches) return;
+    el.style.minHeight = `${el.offsetHeight}px`;
+    const release = () => {
+      el.style.minHeight = '';
+    };
+    window.addEventListener('resize', release);
+    return () => window.removeEventListener('resize', release);
+  }, []);
 
   /**
    * Las 3 opciones más probables (mismos umbrales de siempre). No se listan aparte:
