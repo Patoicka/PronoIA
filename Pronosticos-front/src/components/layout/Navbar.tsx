@@ -196,7 +196,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {menuOpen && (
-          <div className="lg:hidden pb-3 pt-1 space-y-0.5" onClick={() => setMenuOpen(false)}>
+          <div className="lg:hidden pb-3 pt-1 space-y-0.5 nav-inner-pad" onClick={() => setMenuOpen(false)}>
             {NAV_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={mobileLinkClass}>
                 {l.label}

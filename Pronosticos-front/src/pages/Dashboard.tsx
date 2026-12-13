@@ -224,19 +224,23 @@ export const Dashboard: React.FC = () => {
             <p className="text-eyebrow mb-2">
               Predicciones de fútbol
             </p>
+            {/* Titular en Outfit, como el resto de páginas; Syne solo en la marca */}
             <h1
-              className="text-brand mb-3"
+              className="mb-3"
               style={{
-                fontSize: 'clamp(1.5rem, 2.7vw, 2.125rem)', /* ~24–34px: 2 líneas en desktop */
-                lineHeight: 1.18,
-                letterSpacing: '-0.028em',
-                fontWeight: 800,
+                fontSize: 'clamp(1.75rem, 1.35rem + 1.4vw, 2.375rem)', /* 28–38 px */
+                lineHeight: 1.15,
+                letterSpacing: '-0.02em',
+                fontWeight: 700,
                 color: 'var(--text)',
               }}
             >
               <span className="block sm:whitespace-nowrap">El fútbol tiene números.</span>
               <span className="block sm:whitespace-nowrap">
-                <span style={{ color: 'var(--brand)' }}>Kronos</span> los interpreta.
+                <span className="text-brand" style={{ color: 'var(--brand)', letterSpacing: '-0.01em' }}>
+                  Kronos
+                </span>{' '}
+                los interpreta.
               </span>
             </h1>
             <p

@@ -311,7 +311,7 @@ select:disabled {
 
   /* --- Layout shell --- */
   .page-shell {
-    max-width: 90rem; /* 1440px */
+    max-width: 79rem; /* contenido de 1200 px + márgenes */
     margin-inline: auto;
     padding-inline: var(--space-page-x);
     padding-block: var(--space-page-y);
@@ -386,7 +386,7 @@ select:disabled {
   }
 
   .full-bleed-inner {
-    max-width: 90rem; /* 1440px */
+    max-width: 79rem; /* contenido de 1200 px + márgenes */
     margin-inline: auto;
     padding-inline: var(--space-page-x);
   }
@@ -414,25 +414,35 @@ select:disabled {
     position: sticky;
     top: 0;
     z-index: 40;
-    padding-inline: var(--space-page-x);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
 
-  @media (min-width: 768px) {
-    .nav-shell {
-      padding-inline: var(--space-page-x-md);
-    }
-  }
-
   .nav-inner {
     position: relative;
-    max-width: 90rem; /* 1440px */
+    max-width: 79rem; /* contenido de 1200 px + márgenes */
     margin-inline: auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: var(--nav-height);
+  }
+  /* Mismos márgenes que .page-shell: logo y contenido alineados */
+  .nav-inner,
+  .nav-inner-pad {
+    padding-inline: var(--space-page-x);
+  }
+  @media (min-width: 768px) {
+    .nav-inner,
+    .nav-inner-pad {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .nav-inner,
+    .nav-inner-pad {
+      padding-inline: 2rem;
+    }
   }
 
   .nav-logo {
@@ -933,44 +943,86 @@ select:disabled {
     gap: 0.75rem 1rem;
   }
 
-  /* Lista + columna de resumen (la columna aparece desde 1280 px) */
-  .predictions-layout {
+  /* Resultados: misma retícula que Predicciones (hora · equipos · pronóstico · resultado) */
+  .results-row-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: start;
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.625rem;
   }
-  .round-summary {
+  .results-row + .results-row {
+    border-top: 1px solid var(--line);
+  }
+  .results-col {
     display: none;
   }
-  @media (min-width: 1280px) {
-    .predictions-layout {
-      grid-template-columns: minmax(0, 1fr) 20rem;
-    }
-    .round-summary {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      position: sticky;
-      top: calc(var(--nav-height) + 1.5rem);
-    }
+  .results-teams {
+    grid-column: 2 / -1;
   }
-  .round-summary__item {
+  .results-pick {
+    grid-column: 2;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 44px;
-    padding: 0.5rem 1.25rem;
-    text-align: left;
-    font-size: var(--text-control-size);
-    background: transparent;
-    border: none;
-    transition: background 0.15s ease;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
   }
-  .round-summary__item:hover {
-    background: var(--surface-2);
+  .results-pick__label {
+    color: var(--text-dim);
+    font-size: var(--text-meta-size);
+  }
+  .results-pick > * {
+    white-space: nowrap;
+  }
+  /* Muy estrecho: pronóstico y resultado en líneas separadas para no partir el texto */
+  @media (max-width: 399px) {
+    .results-pick,
+    .results-outcome {
+      grid-column: 2 / -1;
+    }
+    .results-outcome {
+      display: flex;
+      justify-content: flex-start;
+    }
+  }
+  .results-outcome {
+    grid-column: 3;
+  }
+  @media (min-width: 640px) {
+    .results-row-grid {
+      grid-template-columns: 4rem minmax(0, 1fr) 9rem 7rem;
+      column-gap: 1.5rem;
+    }
+    .results-col {
+      display: flex;
+    }
+    .results-teams,
+    .results-pick,
+    .results-outcome {
+      grid-column: auto;
+    }
+    .results-pick__label {
+      display: none;
+    }
+    .results-outcome {
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  /* Muestra de la celda del pronóstico en la leyenda */
+  .legend-pick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 1.625rem;
+    padding: 0 0.375rem;
+    border-radius: var(--radius-sm);
+    background: var(--pick);
+    color: var(--pick-fg);
+    font-family: var(--font-mono-family);
+    font-size: var(--text-label-size);
+    font-weight: 700;
   }
 
   /* Control segmentado (orden) */
@@ -997,6 +1049,15 @@ select:disabled {
   }
   .segmented__btn:hover {
     color: var(--text);
+  }
+  .segmented__btn:disabled {
+    color: var(--text-dim);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+    cursor: not-allowed;
+  }
+  .segmented__btn:disabled:hover {
+    color: var(--text-dim);
   }
   .segmented__btn[aria-pressed='true'] {
     background: var(--btn-bg);

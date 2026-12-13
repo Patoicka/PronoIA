@@ -10,6 +10,8 @@ interface MatchCardProps {
   match: Match;
   onClick?: () => void;
   index?: number;
+  /** Lista única de la jornada (orden por confianza o valor): muestra también el día. */
+  showDate?: boolean;
 }
 
 type Outcome = '1' | 'X' | '2';
@@ -28,6 +30,14 @@ function formatTime(iso?: string, fallback?: string): string {
     }
   }
   return fallback || '—';
+}
+
+function formatDay(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
 }
 
 const pct = (v: number) => `${v.toFixed(0)}%`;
@@ -55,11 +65,12 @@ const TeamLine: React.FC<{ name: string; logo?: string; badge?: React.ReactNode 
  * Escritorio: hora · equipos apilados · 1 · X · 2 (· +2.5 goles en pantallas anchas).
  * Móvil: hora + equipos arriba y las tres celdas a todo el ancho debajo.
  */
-export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0 }) => {
+export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0, showDate = false }) => {
   const mm = match.multiMarkets;
   const top = mm ? uniqueTopPick(mm) : null;
   const value = bestValue(match);
   const time = formatTime(match.sortDate, match.time);
+  const day = showDate ? formatDay(match.sortDate) : '';
   const probs: Record<Outcome, number> | null = mm ? { '1': mm.win1, X: mm.draw, '2': mm.win2 } : null;
 
   // La etiqueta de valor va junto al equipo del resultado; empate y goles van debajo.
@@ -72,8 +83,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0 
       En curso
     </span>
   ) : (
-    <span className="text-mono" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)' }}>
-      {time}
+    <span className="flex flex-col">
+      {day && (
+        <span className="font-medium leading-tight first-letter:uppercase" style={{ color: 'var(--text)', fontSize: 'var(--text-label-size)' }}>
+          {day}
+        </span>
+      )}
+      <span className="text-mono" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)' }}>
+        {time}
+      </span>
     </span>
   );
 
@@ -134,7 +152,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0 
           onClick?.();
         }
       }}
-      aria-label={`${match.home} contra ${match.away}, ${match.live ? 'en curso' : time}. Ver detalle`}
+      aria-label={`${match.home} contra ${match.away}, ${match.live ? 'en curso' : `${day ? `${day}, ` : ''}${time}`}. Ver detalle`}
     >
       {/* —— Escritorio / tablet —— */}
       <div className="match-row-grid hidden sm:grid w-full items-center">

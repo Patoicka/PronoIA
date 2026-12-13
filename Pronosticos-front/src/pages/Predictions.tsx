@@ -14,11 +14,11 @@ import { LeagueTabs } from '../components/ui/LeagueTabs';
 import { MatchCard } from '../components/ui/MatchCard';
 import { MatchModal } from '../components/ui/MatchModal';
 import { MatchRoundNav } from '../components/ui/MatchRoundNav';
-import { RoundSummary } from '../components/ui/RoundSummary';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
 import { useAuth } from '../context/useAuth';
-import { matchValues } from '../lib/value';
+import { bestValue, matchValues } from '../lib/value';
+import { ValueBadge } from '../components/ui/ValueBadge';
 
 const DEFAULT_LEAGUE = 'Premier League';
 
@@ -36,11 +36,13 @@ const SORT_OPTIONS: { id: SortMode; label: string }[] = [
   { id: 'value', label: 'Valor' },
 ];
 
-/** Mayor valor esperado del partido; sin cuotas va al final. */
-function maxValue(m: Match): number {
-  const evs = Object.values(matchValues(m)).map((v) => v.ev);
-  return evs.length ? Math.max(...evs) : Number.NEGATIVE_INFINITY;
-}
+const SORT_TITLE: Record<SortMode, string> = {
+  date: 'por fecha',
+  conf: 'por confianza',
+  value: 'por valor',
+};
+
+const byDate = (a: Match, b: Match) => (a.sortDate ?? '').localeCompare(b.sortDate ?? '');
 
 export const Predictions: React.FC = () => {
   const { user, token, openAuth } = useAuth();
@@ -56,6 +58,8 @@ export const Predictions: React.FC = () => {
   } | null>(null);
   const [roundKey, setRoundKey] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('date');
+  /** «Valor» estaba activo y dejó de haber partidos con valor: se volvió a «Fecha». */
+  const [valueFellBack, setValueFellBack] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const selectLeague = (name: string) => {
@@ -116,18 +120,71 @@ export const Predictions: React.FC = () => {
     [rounds, matches],
   );
 
+  const baseRoundMatches = useMemo(() => matchesForRound(matches, activeRound), [matches, activeRound]);
+
+  /**
+   * «Valor» solo tiene sentido si algún partido llega a valor medio (mismos umbrales
+   * de lib/value.ts). Si no, el botón se deshabilita y se explica por qué.
+   */
+  const valueState = useMemo(() => {
+    if (baseRoundMatches.some((m) => bestValue(m) !== null)) return { available: true, reason: '' };
+    const anyOdds = baseRoundMatches.some((m) => Object.keys(matchValues(m)).length > 0);
+    return {
+      available: false,
+      reason: anyOdds
+        ? 'Ningún partido alcanza valor medio en esta jornada.'
+        : 'Sin cuotas para calcular valor en esta jornada.',
+    };
+  }, [baseRoundMatches]);
+
+  const ready = !loading && !error;
+
+  // Al cambiar de liga o jornada con «Valor» activo y sin partidos con valor: vuelve a «Fecha».
+  if (ready && matches.length > 0 && sortMode === 'value' && !valueState.available) {
+    setSortMode('date');
+    setValueFellBack(true);
+  }
+
+  const chooseSort = (mode: SortMode) => {
+    setSortMode(mode);
+    setValueFellBack(false);
+  };
+
   const roundMatches = useMemo(() => {
-    const list = matchesForRound(matches, activeRound);
+    const list = [...baseRoundMatches];
     if (sortMode === 'conf') {
-      return [...list].sort((a, b) => (b.conf ?? 0) - (a.conf ?? 0));
+      return list.sort((a, b) => (b.conf ?? 0) - (a.conf ?? 0) || byDate(a, b));
     }
     if (sortMode === 'value') {
-      return [...list].sort((a, b) => maxValue(b) - maxValue(a));
+      // Primero los que tienen valor (mayor valor esperado arriba); después el resto por fecha.
+      const ev = (m: Match) => bestValue(m)?.value.ev ?? null;
+      return list.sort((a, b) => {
+        const ea = ev(a);
+        const eb = ev(b);
+        if (ea != null && eb != null) return eb - ea;
+        if (ea != null) return -1;
+        if (eb != null) return 1;
+        return byDate(a, b);
+      });
     }
-    return [...list].sort((a, b) => (a.sortDate ?? '').localeCompare(b.sortDate ?? ''));
-  }, [matches, activeRound, sortMode]);
+    return list.sort(byDate);
+  }, [baseRoundMatches, sortMode]);
 
-  const dateGroups = useMemo(() => groupMatchesByDate(roundMatches), [roundMatches]);
+  // «Fecha» agrupa por día; «Confianza» y «Valor» ordenan toda la jornada en una sola lista.
+  const groups = useMemo(
+    () =>
+      sortMode === 'date'
+        ? groupMatchesByDate(roundMatches).map((g) => ({ ...g, showDate: false }))
+        : [
+            {
+              key: `all-${sortMode}`,
+              label: `${activeRound?.label ?? 'Jornada'} · ordenada ${SORT_TITLE[sortMode]}`,
+              items: roundMatches,
+              showDate: true,
+            },
+          ],
+    [roundMatches, sortMode, activeRound],
+  );
 
   const goAdjacentRound = (dir: 1 | -1) => {
     if (!rounds.length || !effectiveRoundKey) return;
@@ -135,8 +192,6 @@ export const Predictions: React.FC = () => {
     const next = rounds[i + dir];
     if (next) setRoundKey(next.key);
   };
-
-  const ready = !loading && !error;
 
   return (
     <section className="fade-in flex flex-col gap-5 sm:gap-6">
@@ -150,18 +205,30 @@ export const Predictions: React.FC = () => {
             </Link>
           </p>
         </div>
-        <div className="segmented" role="group" aria-label="Ordenar partidos">
-          {SORT_OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              className="segmented__btn"
-              aria-pressed={sortMode === o.id}
-              onClick={() => setSortMode(o.id)}
-            >
-              {o.label}
-            </button>
-          ))}
+        <div className="flex flex-col items-stretch sm:items-end gap-1.5 w-full sm:w-auto">
+          <div className="segmented" role="group" aria-label="Ordenar partidos">
+            {SORT_OPTIONS.map((o) => {
+              const off = o.id === 'value' && ready && !valueState.available;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  className="segmented__btn"
+                  aria-pressed={sortMode === o.id}
+                  disabled={off}
+                  aria-describedby={off ? 'sort-value-note' : undefined}
+                  onClick={() => chooseSort(o.id)}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+          <p id="sort-value-note" aria-live="polite" className="text-meta sm:text-right sm:max-w-[22rem]">
+            {ready && !valueState.available
+              ? `${valueFellBack ? 'Orden por valor no disponible; se muestra por fecha. ' : 'Valor: '}${valueState.reason}`
+              : ''}
+          </p>
         </div>
       </header>
 
@@ -227,8 +294,20 @@ export const Predictions: React.FC = () => {
       )}
 
       {ready && matches.length > 0 && (
-        <div className="predictions-layout">
-          <div className="flex flex-col gap-5 min-w-0">
+        <div className="flex flex-col gap-5 min-w-0">
+          {/* Leyenda breve; el detalle está en «Cómo funcionan» */}
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta" style={{ color: 'var(--text-muted)' }}>
+            <span className="inline-flex items-center gap-2">
+              <span className="legend-pick" aria-hidden>
+                53%
+              </span>
+              Elección del modelo
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ValueBadge value={{ level: 'high', ev: 0.12 }} />
+              Valor según la cuota
+            </span>
+          </p>
             {roundMatches.length === 0 && (
               <div className="empty-state">
                 <p className="text-body">No hay partidos en {activeRound?.label ?? 'esta jornada'}.</p>
@@ -256,7 +335,7 @@ export const Predictions: React.FC = () => {
               </div>
             )}
 
-            {dateGroups.map((group) => (
+            {groups.map((group) => (
               <section key={group.key} className="panel overflow-hidden" aria-label={group.label}>
                 <div className="panel-band px-4 sm:px-5 py-2.5">
                   {/* Escritorio: misma plantilla que las filas para alinear 1 · X · 2 */}
@@ -285,15 +364,13 @@ export const Predictions: React.FC = () => {
                       key={`${group.key}-${m.home}-${m.away}-${m.sortDate ?? i}`}
                       match={m}
                       index={i}
+                      showDate={group.showDate}
                       onClick={() => openMatch(m)}
                     />
                   ))}
                 </div>
               </section>
             ))}
-          </div>
-
-          <RoundSummary matches={roundMatches} onOpen={openMatch} />
         </div>
       )}
 

@@ -7,9 +7,10 @@ Todas las mejoras visuales y de conexión con la IA se documentarán en este arc
 - Colores por significado: azul sólido = pronóstico del modelo; verde = valor y aciertos; rojo = fallos; el ámbar queda solo para la marca. Ningún dato depende solo del color.
 - Etiquetas de valor con el mercado: «Alto valor en 1», «Con valor en +2.5 goles».
 - Escala tipográfica en rem (título de página 26–32 px, lectura 16 px, etiquetas ≥ 12 px) y objetivos táctiles de 44 px.
-- Predicciones: cabecera con orden segmentado, jornada con flechas y «Actual», filas con tres celdas 1/X/2 y columna +2.5 goles; desde 1280 px, columna lateral con leyenda y los pronósticos más claros y con valor de la jornada.
-- Modal del partido: pestañas Resumen · Goles · Equipos; el análisis va al final de Resumen; en móvil es una hoja a pantalla completa en la que solo desplaza el cuerpo.
-- Inicio con portada oscura fija, Resultados en dos columnas, tablas y Políticas con el nuevo sistema; contenedor ampliado a 1440 px.
+- Predicciones: cabecera con orden segmentado, jornada con flechas y «Actual», leyenda breve, filas con tres celdas 1/X/2 y columna +2.5 goles, en una sola columna.
+- Orden: «Confianza» y «Valor» ordenan toda la jornada en una lista con día y hora en cada fila; «Fecha» mantiene las tarjetas por día. «Valor» solo se activa si algún partido llega a valor medio y, si no, explica por qué; si deja de haberlo al cambiar de jornada o liga, vuelve a «Fecha» y lo avisa.
+- Modal del partido: pestañas según los datos (Resumen, Goles con datos ampliados, Equipos con proyecciones, Análisis); el análisis con IA se pide al abrir su pestaña; centrado en escritorio y hoja a pantalla completa en móvil.
+- Inicio con portada oscura fija y titular en Outfit (Syne solo en «Kronos»); Resultados por día con la misma retícula que Predicciones; Políticas como documento con índice; contenido y barra alineados a 1200 px.
 - Navegación de escritorio desde 1024 px (antes 768 px, se solapaba con el logo).
 
 ## [Sin publicar] - Detalles visuales
