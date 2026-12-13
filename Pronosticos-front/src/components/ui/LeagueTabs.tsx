@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { getLeagueLogo } from '../../lib/leagueLogo';
 
 interface League {
@@ -11,74 +11,44 @@ interface LeagueTabsProps {
   leagues: League[];
   selected: string;
   onSelect: (name: string) => void;
-  /**
-   * `underline` — pestañas con línea inferior (Predicciones).
-   * `pill` — chips con borde (Ligas y usos legacy).
-   */
-  variant?: 'underline' | 'pill';
 }
 
-export const LeagueTabs: React.FC<LeagueTabsProps> = ({
-  leagues,
-  selected,
-  onSelect,
-  variant = 'underline',
-}) => {
-  if (variant === 'pill') {
-    return (
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 hide-scrollbar" role="tablist" aria-label="Ligas">
-        {leagues.map((l) => {
-          const active = selected === l.name;
-          const logo = getLeagueLogo(l.name);
-          return (
-            <button
-              key={l.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onSelect(l.name)}
-              className="focus-ring flex items-center gap-1.5 whitespace-nowrap transition-colors"
-              style={{
-                height: '2.625rem',
-                paddingInline: '1rem',
-                fontSize: 'var(--text-body-size)',
-                fontWeight: 600,
-                borderRadius: '0.625rem',
-                background: active ? 'var(--accent-bg)' : 'var(--surface)',
-                color: active ? 'var(--accent)' : 'var(--text-muted)',
-                border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
-              }}
-            >
-              {logo ? (
-                <span
-                  className="flex-shrink-0 overflow-hidden"
-                  style={{
-                    width: '1.25rem',
-                    height: '1.25rem',
-                    borderRadius: '999px',
-                    background: '#fff',
-                    padding: 1,
-                  }}
-                  aria-hidden
-                >
-                  <img src={logo} alt="" className="w-full h-full object-contain" />
-                </span>
-              ) : (
-                <span className="text-sm leading-none" aria-hidden>
-                  {l.flag}
-                </span>
-              )}
-              {l.name}
-            </button>
-          );
-        })}
-      </div>
+/**
+ * Pestañas de liga: píldoras sobre una pista. Teclado: flechas, Inicio y Fin
+ * (patrón tablist con foco itinerante); la pestaña activa se desplaza a la vista.
+ */
+export const LeagueTabs: React.FC<LeagueTabsProps> = ({ leagues, selected, onSelect }) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const active = trackRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selected]);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = leagues.findIndex((l) => l.name === selected);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % leagues.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + leagues.length) % leagues.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = leagues.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    onSelect(leagues[next].name);
+    requestAnimationFrame(() =>
+      trackRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus(),
     );
-  }
+  };
 
   return (
-    <div className="league-tabs" role="tablist" aria-label="Ligas">
-      <div className="league-tabs__track hide-scrollbar">
+    <div className="league-tabs">
+      <div
+        ref={trackRef}
+        className="league-tabs__track"
+        role="tablist"
+        aria-label="Ligas"
+        onKeyDown={onKeyDown}
+      >
         {leagues.map((l) => {
           const active = selected === l.name;
           const logo = getLeagueLogo(l.name);
@@ -88,6 +58,7 @@ export const LeagueTabs: React.FC<LeagueTabsProps> = ({
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => onSelect(l.name)}
               className={`league-tabs__tab focus-ring${active ? ' is-active' : ''}`}
             >

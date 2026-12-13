@@ -1,96 +1,24 @@
 import React from 'react';
-import { ChevronRight, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
 import { ValueBadge } from './ValueBadge';
-import { bestValue, type ValueOutcome } from '../../lib/value';
-
-const OUTCOME_SHORT: Record<ValueOutcome, string> = {
-  '1': 'Local',
-  X: 'Empate',
-  '2': 'Visita',
-  over25: '+2.5 goles',
-};
+import { bestValue } from '../../lib/value';
 
 interface MatchCardProps {
   match: Match;
   onClick?: () => void;
   index?: number;
-  /** Muestra el nombre de liga (útil en listados multi-competición). */
-  showLeague?: boolean;
-  /** Si la fecha ya está en el encabezado del grupo, no repetirla. */
-  hideDateInMeta?: boolean;
 }
 
-const ProbCell: React.FC<{ label: string; value: number; active: boolean }> = ({
-  label,
-  value,
-  active,
-}) => (
-  <div
-    className="flex-1 min-w-0 text-center flex flex-col items-center justify-center"
-    style={{
-      minWidth: '4.75rem',
-      maxWidth: '5.5rem',
-      height: '2.875rem',
-      padding: '0.35rem 0.4rem',
-      background: active ? 'var(--accent-bg)' : 'rgba(11, 17, 32, 0.4)',
-      border: `1px solid ${active ? 'var(--accent-border)' : 'rgba(120, 150, 210, 0.14)'}`,
-      borderRadius: '0.5rem',
-    }}
-  >
-    <p
-      className="text-mono font-bold leading-none"
-      style={{
-        fontSize: '1rem',
-        color: active ? 'var(--accent)' : 'var(--text)',
-      }}
-    >
-      {value.toFixed(0)}%
-    </p>
-    <p
-      className="mt-1 font-semibold leading-none"
-      style={{
-        fontSize: '0.75rem',
-        color: active ? 'var(--accent)' : 'var(--text-muted)',
-      }}
-    >
-      {label}
-    </p>
-  </div>
-);
+type Outcome = '1' | 'X' | '2';
 
-/** Pronóstico reservado a usuarios con sesión: se ve que existe, no su valor. */
-const LockedPick: React.FC<{ align: 'end' | 'center' }> = ({ align }) => (
-  <div
-    className={`flex flex-col gap-1 ${align === 'end' ? 'items-end' : 'items-center'}`}
-    title="Pronóstico disponible con cuenta gratis"
-  >
-    <span className="sr-only">Pronóstico disponible con cuenta gratis</span>
-    <div className="flex gap-1.5" aria-hidden>
-      {['Local', 'Empate', 'Visita'].map((label) => (
-        <div
-          key={label}
-          className="flex-1 text-center flex flex-col items-center justify-center"
-          style={{
-            minWidth: '4.75rem',
-            maxWidth: '5.5rem',
-            height: '2.875rem',
-            background: 'rgba(11, 17, 32, 0.4)',
-            border: '1px dashed rgba(120, 150, 210, 0.22)',
-            borderRadius: '0.5rem',
-          }}
-        >
-          <Lock size={14} style={{ color: 'var(--text-dim)' }} />
-          <p className="mt-1 font-semibold leading-none" style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-            {label}
-          </p>
-        </div>
-      ))}
-    </div>
-  </div>
-);
+const OUTCOMES: { key: Outcome; label: string }[] = [
+  { key: '1', label: 'Local' },
+  { key: 'X', label: 'Empate' },
+  { key: '2', label: 'Visita' },
+];
 
 function formatTime(iso?: string, fallback?: string): string {
   if (iso) {
@@ -102,36 +30,103 @@ function formatTime(iso?: string, fallback?: string): string {
   return fallback || '—';
 }
 
-function formatBriefDate(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('es', { day: 'numeric', month: 'short' }).replace('.', '');
-}
+const pct = (v: number) => `${v.toFixed(0)}%`;
 
-export const MatchCard: React.FC<MatchCardProps> = ({
-  match,
-  onClick,
-  index = 0,
-  showLeague = false,
-  hideDateInMeta = false,
-}) => {
+/** Nombre de equipo con escudo; hasta dos líneas antes de recortar. */
+const TeamLine: React.FC<{ name: string; logo?: string; badge?: React.ReactNode }> = ({
+  name,
+  logo,
+  badge,
+}) => (
+  <div className="flex items-center gap-2.5 min-w-0">
+    <TeamCrest src={logo} name={name} size={26} rounded="lg" />
+    <span
+      className="font-medium min-w-0 line-clamp-2 break-words"
+      style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)', lineHeight: 1.35 }}
+    >
+      {name}
+    </span>
+    {badge && <span className="value-inline flex-shrink-0">{badge}</span>}
+  </div>
+);
+
+/**
+ * Fila de partido dentro de la tarjeta del día.
+ * Escritorio: hora · equipos apilados · 1 · X · 2 (· +2.5 goles en pantallas anchas).
+ * Móvil: hora + equipos arriba y las tres celdas a todo el ancho debajo.
+ */
+export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0 }) => {
   const mm = match.multiMarkets;
   const top = mm ? uniqueTopPick(mm) : null;
   const value = bestValue(match);
-  const valueBadge = value ? <ValueBadge value={value.value} suffix={OUTCOME_SHORT[value.outcome]} /> : null;
   const time = formatTime(match.sortDate, match.time);
-  const briefDate = hideDateInMeta ? '' : formatBriefDate(match.sortDate);
+  const probs: Record<Outcome, number> | null = mm ? { '1': mm.win1, X: mm.draw, '2': mm.win2 } : null;
+
+  // La etiqueta de valor va junto al equipo del resultado; empate y goles van debajo.
+  const badge = value ? <ValueBadge value={value.value} market={value.outcome} /> : null;
+  const homeBadge = value?.outcome === '1' ? badge : null;
+  const awayBadge = value?.outcome === '2' ? badge : null;
+
+  const timeEl = match.live ? (
+    <span className="font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-meta-size)' }}>
+      En curso
+    </span>
+  ) : (
+    <span className="text-mono" style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)' }}>
+      {time}
+    </span>
+  );
+
+  const teams = (
+    <div className="min-w-0 flex flex-col gap-1.5">
+      <TeamLine name={match.home} logo={match.homeLogo} badge={homeBadge} />
+      <TeamLine name={match.away} logo={match.awayLogo} badge={awayBadge} />
+      {/* Badge debajo de los nombres: siempre para X/+2.5; para 1/2 solo cuando el ancho es justo */}
+      {badge && (
+        <div className={value?.outcome === '1' || value?.outcome === '2' ? 'value-below' : 'flex'}>
+          {badge}
+        </div>
+      )}
+    </div>
+  );
+
+  const cells = (withKey: boolean) =>
+    probs ? (
+      OUTCOMES.map((o) => (
+        <span
+          key={o.key}
+          className={`prob-cell${top === o.key ? ' is-pick' : ''}`}
+          aria-label={`${o.label}: ${pct(probs[o.key])}${top === o.key ? ', pronóstico del modelo' : ''}`}
+        >
+          {withKey && <span className="prob-cell__key" aria-hidden>{o.key}</span>}
+          <span aria-hidden>{pct(probs[o.key])}</span>
+        </span>
+      ))
+    ) : match.locked ? (
+      <>
+        <span className="sr-only">Pronóstico disponible con cuenta gratis</span>
+        {OUTCOMES.map((o) => (
+          <span key={o.key} className="prob-cell is-locked" aria-hidden title="Pronóstico disponible con cuenta gratis">
+            {withKey && <span className="prob-cell__key">{o.key}</span>}
+            <Lock size={14} />
+          </span>
+        ))}
+      </>
+    ) : (
+      <span
+        className="text-meta flex items-center justify-center"
+        style={{ gridColumn: 'span 3', color: 'var(--text-dim)' }}
+      >
+        Sin predicción
+      </span>
+    );
 
   return (
     <div
       role="button"
       tabIndex={0}
-      className="match-list-row fade-in cursor-pointer focus-ring"
-      style={{
-        animationDelay: `${0.03 * index}s`,
-        padding: '0.75rem 1.1rem',
-      }}
+      className="match-list-row fade-in cursor-pointer px-4 sm:px-5 py-3"
+      style={{ animationDelay: `${0.03 * index}s` }}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -139,167 +134,27 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           onClick?.();
         }
       }}
+      aria-label={`${match.home} contra ${match.away}, ${match.live ? 'en curso' : time}. Ver detalle`}
     >
-      {/* —— Desktop / tablet: grid 15 / 50 / 35 —— */}
+      {/* —— Escritorio / tablet —— */}
       <div className="match-row-grid hidden sm:grid w-full items-center">
-        <div className="min-w-0">
-          <p
-            className="text-mono font-bold leading-none"
-            style={{ fontSize: '1rem', color: match.live ? 'var(--success)' : 'var(--text)' }}
-          >
-            {match.live ? 'EN CURSO' : time}
-          </p>
-          {(briefDate || showLeague) && (
-            <p className="mt-1 truncate text-meta" style={{ color: 'var(--text-muted)' }}>
-              {showLeague && match.league ? match.league : briefDate}
-            </p>
-          )}
-        </div>
-
-        <div className="min-w-0 flex items-center justify-center gap-2.5 px-0.5">
-          <div className="flex items-center justify-end gap-2.5 min-w-0" style={{ flex: '1 1 0' }}>
-            <TeamCrest src={match.homeLogo} name={match.home} size={32} rounded="lg" />
-            <span
-              className="font-semibold truncate text-right leading-snug"
-              style={{ color: 'var(--text)', fontSize: '0.9375rem' }}
-              title={match.home}
-            >
-              {match.home}
-            </span>
-          </div>
-          <span
-            className="text-mono font-bold flex-shrink-0"
-            style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.06em' }}
-          >
-            VS
-          </span>
-          <div className="flex items-center justify-start gap-2.5 min-w-0" style={{ flex: '1 1 0' }}>
-            <TeamCrest src={match.awayLogo} name={match.away} size={32} rounded="lg" />
-            <span
-              className="font-semibold truncate text-left leading-snug"
-              style={{ color: 'var(--text)', fontSize: '0.9375rem' }}
-              title={match.away}
-            >
-              {match.away}
-            </span>
-          </div>
-        </div>
-
-        <div className="min-w-0 flex items-center justify-end gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-end gap-2 mb-1">
-              {valueBadge}
-              <p
-                className="uppercase font-semibold tracking-wide text-right"
-                style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
-              >
-                Nuestra predicción
-              </p>
-            </div>
-            {mm ? (
-              <div className="flex gap-1.5 justify-end">
-                <ProbCell label="Local" value={mm.win1} active={top === '1'} />
-                <ProbCell label="Empate" value={mm.draw} active={top === 'X'} />
-                <ProbCell label="Visita" value={mm.win2} active={top === '2'} />
-              </div>
-            ) : match.locked ? (
-              <LockedPick align="end" />
-            ) : (
-              <p className="text-meta py-2 text-right" style={{ color: 'var(--text-muted)' }}>
-                Sin predicción disponible
-              </p>
-            )}
-          </div>
-          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden />
-        </div>
+        {timeEl}
+        {teams}
+        {cells(false)}
+        <span className="over-col prob-cell" aria-label={mm ? `Más de 2.5 goles: ${pct(mm.over25)}` : undefined}>
+          {mm ? <span aria-hidden>{pct(mm.over25)}</span> : match.locked ? <Lock size={14} aria-hidden /> : '—'}
+        </span>
       </div>
 
-      {/* —— Mobile: apilado —— */}
-      <div className="flex sm:hidden flex-col gap-2.5 w-full">
-        <div className="flex items-center justify-between gap-2">
-          <p
-            className="text-mono font-bold"
-            style={{ fontSize: '0.9375rem', color: match.live ? 'var(--success)' : 'var(--text)' }}
-          >
-            {match.live ? 'EN CURSO' : time}
-            {briefDate ? (
-              <span className="font-medium ml-2" style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-                {briefDate}
-              </span>
-            ) : null}
-          </p>
-          <div className="flex items-center gap-1.5 min-w-0">
-            {showLeague && match.league && (
-              <span className="text-meta truncate" style={{ color: 'var(--accent)' }}>
-                {match.league}
-              </span>
-            )}
-            <ChevronRight size={16} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden />
-          </div>
+      {/* —— Móvil —— */}
+      <div className="flex sm:hidden flex-col gap-3 w-full">
+        <div className="grid items-start gap-3" style={{ gridTemplateColumns: '3.25rem minmax(0, 1fr)' }}>
+          <div className="pt-1">{timeEl}</div>
+          {teams}
         </div>
-
-        {/* Escudo arriba y nombre en hasta 2 líneas: los nombres largos no se cortan */}
-        <div className="flex items-start justify-center gap-2">
-          <div className="flex flex-col items-center gap-1.5 min-w-0" style={{ flex: '1 1 0' }}>
-            <TeamCrest src={match.homeLogo} name={match.home} size={30} rounded="lg" />
-            <span
-              className="font-semibold text-center leading-snug line-clamp-2 break-words max-w-full"
-              style={{ color: 'var(--text)', fontSize: '0.875rem' }}
-              title={match.home}
-            >
-              {match.home}
-            </span>
-          </div>
-          <span
-            className="text-mono font-bold flex-shrink-0 self-center"
-            style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.05em' }}
-          >
-            VS
-          </span>
-          <div className="flex flex-col items-center gap-1.5 min-w-0" style={{ flex: '1 1 0' }}>
-            <TeamCrest src={match.awayLogo} name={match.away} size={30} rounded="lg" />
-            <span
-              className="font-semibold text-center leading-snug line-clamp-2 break-words max-w-full"
-              style={{ color: 'var(--text)', fontSize: '0.875rem' }}
-              title={match.away}
-            >
-              {match.away}
-            </span>
-          </div>
+        <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          {cells(true)}
         </div>
-
-        {mm ? (
-          <div>
-            <div className="flex items-center justify-center gap-2 mb-1.5">
-              <p
-                className="uppercase font-semibold tracking-wide text-center"
-                style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
-              >
-                Nuestra predicción
-              </p>
-              {valueBadge}
-            </div>
-            <div className="flex gap-1.5 justify-center">
-              <ProbCell label="Local" value={mm.win1} active={top === '1'} />
-              <ProbCell label="Empate" value={mm.draw} active={top === 'X'} />
-              <ProbCell label="Visita" value={mm.win2} active={top === '2'} />
-            </div>
-          </div>
-        ) : match.locked ? (
-          <div>
-            <p
-              className="uppercase font-semibold tracking-wide mb-1.5 text-center"
-              style={{ fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.04em' }}
-            >
-              Nuestra predicción
-            </p>
-            <LockedPick align="center" />
-          </div>
-        ) : (
-          <p className="text-meta text-center" style={{ color: 'var(--text-muted)' }}>
-            Sin predicción disponible
-          </p>
-        )}
       </div>
     </div>
   );

@@ -24,7 +24,6 @@ export const Leagues: React.FC = () => {
         leagues={leaguesList}
         selected={selectedLeague}
         onSelect={setSelectedLeague}
-        variant="pill"
       />
 
       <div className="card p-0 overflow-hidden">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowRight, Calendar, ChevronDown, Lock } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { leaguesList } from '../data/leagues';
 import type { Match } from '../types/match';
 import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
@@ -14,11 +14,11 @@ import { LeagueTabs } from '../components/ui/LeagueTabs';
 import { MatchCard } from '../components/ui/MatchCard';
 import { MatchModal } from '../components/ui/MatchModal';
 import { MatchRoundNav } from '../components/ui/MatchRoundNav';
+import { RoundSummary } from '../components/ui/RoundSummary';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
 import { useAuth } from '../context/useAuth';
 import { matchValues } from '../lib/value';
-
 
 const DEFAULT_LEAGUE = 'Premier League';
 
@@ -30,6 +30,12 @@ function resolveLeague(param: string | null): string {
 
 type SortMode = 'date' | 'conf' | 'value';
 
+const SORT_OPTIONS: { id: SortMode; label: string }[] = [
+  { id: 'date', label: 'Fecha' },
+  { id: 'conf', label: 'Confianza' },
+  { id: 'value', label: 'Valor' },
+];
+
 /** Mayor valor esperado del partido; sin cuotas va al final. */
 function maxValue(m: Match): number {
   const evs = Object.values(matchValues(m)).map((v) => v.ev);
@@ -37,7 +43,6 @@ function maxValue(m: Match): number {
 }
 
 export const Predictions: React.FC = () => {
-  const navigate = useNavigate();
   const { user, token, openAuth } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedLeague = resolveLeague(searchParams.get('league'));
@@ -124,10 +129,6 @@ export const Predictions: React.FC = () => {
 
   const dateGroups = useMemo(() => groupMatchesByDate(roundMatches), [roundMatches]);
 
-  const goMetodologia = () => {
-    navigate('/metodologia');
-  };
-
   const goAdjacentRound = (dir: 1 | -1) => {
     if (!rounds.length || !effectiveRoundKey) return;
     const i = rounds.findIndex((r) => r.key === effectiveRoundKey);
@@ -135,55 +136,63 @@ export const Predictions: React.FC = () => {
     if (next) setRoundKey(next.key);
   };
 
+  const ready = !loading && !error;
+
   return (
-    <section className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-title mb-0.5" style={{ fontSize: '1.5rem' }}>
-            Predicciones
-          </h1>
-          <p className="text-meta" style={{ maxWidth: '36rem', color: 'var(--text-muted)' }}>
-            Pronósticos de fútbol por liga, basados en modelos estadísticos e inteligencia artificial.
+    <section className="fade-in flex flex-col gap-5 sm:gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="text-page-title">Predicciones</h1>
+          <p className="text-meta mt-1.5 measure" style={{ fontSize: 'var(--text-control-size)' }}>
+            Probabilidades publicadas antes de cada partido.{' '}
+            <Link to="/metodologia" className="link-action focus-ring rounded-sm whitespace-nowrap">
+              Cómo funcionan
+            </Link>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={goMetodologia}
-          className="inline-flex items-center gap-1 text-meta font-semibold focus-ring"
-          style={{ color: 'var(--accent)', borderRadius: 'var(--radius-sm)' }}
-        >
-          Cómo funcionan las predicciones
-          <ArrowRight size={12} />
-        </button>
-      </div>
+        <div className="segmented" role="group" aria-label="Ordenar partidos">
+          {SORT_OPTIONS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className="segmented__btn"
+              aria-pressed={sortMode === o.id}
+              onClick={() => setSortMode(o.id)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </header>
 
-      <LeagueTabs
-        leagues={leaguesList}
-        selected={selectedLeague}
-        onSelect={selectLeague}
-        variant="underline"
-      />
+      <div className="predictions-toolbar">
+        <div className="min-w-0 max-w-full">
+          <LeagueTabs leagues={leaguesList} selected={selectedLeague} onSelect={selectLeague} />
+        </div>
+        {ready && rounds.length > 0 && (
+          <MatchRoundNav
+            rounds={rounds}
+            selectedKey={effectiveRoundKey}
+            onSelect={setRoundKey}
+            anchorKey={anchorRoundKey}
+          />
+        )}
+      </div>
 
       {loading && <PageLoader />}
 
-      {!loading && !error && !user && lockedCount > 0 && (
-        <div
-          className="flex items-center justify-between gap-3 flex-wrap px-4 py-3"
-          style={{
-            background: 'var(--accent-bg)',
-            border: '1px solid var(--accent-border)',
-            borderRadius: '0.75rem',
-          }}
-        >
-          <p className="text-sm flex items-center gap-2" style={{ color: 'var(--text)' }}>
-            <Lock size={14} style={{ color: 'var(--accent)' }} aria-hidden />
-            Sin cuenta ves los {matches.length - lockedCount} partidos más próximos de {matches.length} en{' '}
-            {selectedLeague}. Crea una cuenta gratis para ver el resto.
+      {ready && !user && lockedCount > 0 && (
+        <div className="panel flex items-center justify-between gap-3 flex-wrap px-4 sm:px-5 py-3">
+          <p className="flex items-center gap-2.5 min-w-0" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+            <Lock size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden />
+            <span>
+              Sin cuenta ves los {matches.length - lockedCount} partidos más próximos de {matches.length} en{' '}
+              {selectedLeague}. Crea una cuenta gratis para ver el resto.
+            </span>
           </p>
           <button
             type="button"
-            className="focus-ring text-sm font-bold"
-            style={{ color: 'var(--accent)' }}
+            className="btn-primary"
             onClick={() =>
               openAuth({ register: true, reason: 'Crea tu cuenta gratis para ver todos los pronósticos.' })
             }
@@ -193,156 +202,100 @@ export const Predictions: React.FC = () => {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {!loading && !error && rounds.length > 0 && (
-          <div className="predictions-round-bar">
-            <div className="predictions-round-bar__center">
-              <MatchRoundNav
-                rounds={rounds}
-                selectedKey={effectiveRoundKey}
-                onSelect={setRoundKey}
-                anchorKey={anchorRoundKey}
-              />
-            </div>
-            <label className="predictions-round-bar__sort relative">
-              <span className="sr-only">Ordenar partidos</span>
-              <Calendar
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
-                style={{ color: 'var(--text-muted)' }}
-                aria-hidden
-              />
-              <select
-                value={sortMode}
-                onChange={(e) => setSortMode(e.target.value as SortMode)}
-                className="field-input select-input !pl-8 !pr-8"
-                style={{
-                  height: '2.5rem',
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  color: 'var(--text-muted)',
-                  background: 'var(--surface)',
-                }}
-              >
-                <option value="date">Ordenar por fecha</option>
-                <option value="conf">Mayor confianza</option>
-                <option value="value">Mayor valor</option>
-              </select>
-              <ChevronDown
-                size={14}
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
-                style={{ color: 'var(--text-muted)' }}
-                aria-hidden
-              />
-            </label>
-          </div>
-        )}
+      {!loading && error && (
+        <div className="error-state">
+          <p className="text-title mb-1">No se pudo cargar la información</p>
+          <p className="text-meta">{error}</p>
+          <button
+            type="button"
+            className="btn-primary mt-4"
+            onClick={() => {
+              setFetched(null);
+              setReloadToken((n) => n + 1);
+            }}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
-        {!loading && error && (
-          <div className="error-state">
-            <p className="text-title" style={{ fontSize: '0.95rem', marginBottom: '0.35rem' }}>
-              No se pudo cargar la información
-            </p>
-            <p className="text-meta" style={{ color: 'var(--text-muted)' }}>
-              {error}
-            </p>
-            <button
-              type="button"
-              className="btn-primary mt-3"
-              style={{ height: '2.25rem', paddingInline: '1rem', fontSize: '0.8125rem' }}
-              onClick={() => {
-                setFetched(null);
-                setReloadToken((n) => n + 1);
-              }}
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
+      {ready && matches.length === 0 && (
+        <div className="empty-state">
+          <p className="text-body">No hay partidos disponibles para {selectedLeague}.</p>
+          <p className="text-meta mt-2">Prueba otra liga en las pestañas de arriba.</p>
+        </div>
+      )}
 
-        {!loading && !error && matches.length === 0 && (
-          <div className="empty-state">
-            <p className="text-body" style={{ color: 'var(--text-muted)' }}>
-              No hay partidos disponibles para {selectedLeague}.
-            </p>
-            <p className="text-meta mt-2">Prueba otra liga en las pestañas de arriba.</p>
-          </div>
-        )}
-
-        {!loading && !error && matches.length > 0 && roundMatches.length === 0 && (
-          <div className="empty-state">
-            <p className="text-body" style={{ color: 'var(--text-muted)' }}>
-              No hay partidos en {activeRound?.label ?? 'esta jornada'}.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2 mt-3">
-              <button
-                type="button"
-                className="focus-ring px-3 py-1.5 text-meta font-semibold"
-                style={{
-                  borderRadius: '0.5rem',
-                  border: '1px solid var(--border)',
-                  color: 'var(--text-muted)',
-                  background: 'var(--surface)',
-                }}
-                onClick={() => goAdjacentRound(-1)}
-                disabled={!rounds.length || rounds.findIndex((r) => r.key === effectiveRoundKey) <= 0}
-              >
-                Jornada anterior
-              </button>
-              <button
-                type="button"
-                className="focus-ring px-3 py-1.5 text-meta font-semibold"
-                style={{
-                  borderRadius: '0.5rem',
-                  border: '1px solid var(--accent-border)',
-                  color: 'var(--accent)',
-                  background: 'var(--accent-bg)',
-                }}
-                onClick={() => goAdjacentRound(1)}
-                disabled={
-                  !rounds.length ||
-                  rounds.findIndex((r) => r.key === effectiveRoundKey) >= rounds.length - 1
-                }
-              >
-                Jornada siguiente
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!loading &&
-          !error &&
-          dateGroups.map((group) => (
-            <div
-              key={group.key}
-              className="surface-depth overflow-hidden"
-              style={{ borderRadius: '0.875rem' }}
-            >
-              <div
-                className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3"
-                style={{ borderBottom: '1px solid rgba(120, 150, 210, 0.14)' }}
-              >
-                <h2 className="font-semibold" style={{ color: 'var(--text)', fontSize: '0.9375rem' }}>
-                  {group.label}
-                </h2>
-                <span className="text-meta text-mono" style={{ color: 'var(--text-muted)' }}>
-                  {group.items.length} {group.items.length === 1 ? 'partido' : 'partidos'}
-                </span>
+      {ready && matches.length > 0 && (
+        <div className="predictions-layout">
+          <div className="flex flex-col gap-5 min-w-0">
+            {roundMatches.length === 0 && (
+              <div className="empty-state">
+                <p className="text-body">No hay partidos en {activeRound?.label ?? 'esta jornada'}.</p>
+                <div className="flex flex-wrap justify-center gap-2 mt-4">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => goAdjacentRound(-1)}
+                    disabled={!rounds.length || rounds.findIndex((r) => r.key === effectiveRoundKey) <= 0}
+                  >
+                    Jornada anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => goAdjacentRound(1)}
+                    disabled={
+                      !rounds.length ||
+                      rounds.findIndex((r) => r.key === effectiveRoundKey) >= rounds.length - 1
+                    }
+                  >
+                    Jornada siguiente
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-col">
-                {group.items.map((m, i) => (
-                  <MatchCard
-                    key={`${group.key}-${m.home}-${m.away}-${m.sortDate ?? i}`}
-                    match={m}
-                    index={i}
-                    hideDateInMeta
-                    onClick={() => openMatch(m)}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-      </div>
+            )}
+
+            {dateGroups.map((group) => (
+              <section key={group.key} className="panel overflow-hidden" aria-label={group.label}>
+                <div className="panel-band px-4 sm:px-5 py-2.5">
+                  {/* Escritorio: misma plantilla que las filas para alinear 1 · X · 2 */}
+                  <div className="match-row-grid hidden sm:grid items-center">
+                    <h2 className="font-semibold min-w-0 truncate" style={{ gridColumn: 'span 2', color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+                      {group.label}{' '}
+                      <span className="font-normal" style={{ color: 'var(--text-dim)' }}>
+                        · {group.items.length} {group.items.length === 1 ? 'partido' : 'partidos'}
+                      </span>
+                    </h2>
+                    {['1', 'X', '2'].map((k) => (
+                      <span key={k} className="text-eyebrow text-center" aria-hidden>{k}</span>
+                    ))}
+                    <span className="over-col text-eyebrow justify-center whitespace-nowrap" aria-hidden title="Más de 2.5 goles">+2.5 goles</span>
+                  </div>
+                  <h2 className="sm:hidden font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+                    {group.label}{' '}
+                    <span className="font-normal" style={{ color: 'var(--text-dim)' }}>
+                      · {group.items.length} {group.items.length === 1 ? 'partido' : 'partidos'}
+                    </span>
+                  </h2>
+                </div>
+                <div className="flex flex-col">
+                  {group.items.map((m, i) => (
+                    <MatchCard
+                      key={`${group.key}-${m.home}-${m.away}-${m.sortDate ?? i}`}
+                      match={m}
+                      index={i}
+                      onClick={() => openMatch(m)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <RoundSummary matches={roundMatches} onOpen={openMatch} />
+        </div>
+      )}
 
       <MatchModal
         isOpen={!!selectedMatch}

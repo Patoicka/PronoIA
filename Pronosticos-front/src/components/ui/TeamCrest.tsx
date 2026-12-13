@@ -44,7 +44,7 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({
         height: size,
         borderRadius: radius,
         fontSize: Math.max(9, size * 0.32),
-        background: 'var(--surface2)',
+        background: 'var(--surface-2)',
         color: 'var(--text-dim)',
         border: '1px solid var(--border)',
       }}

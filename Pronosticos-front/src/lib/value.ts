@@ -36,6 +36,14 @@ export function pickValue(probPct: number | undefined, odd: number | undefined):
 
 export type ValueOutcome = '1' | 'X' | '2' | 'over25';
 
+/** Texto del mercado al que se refiere el valor: nunca es una cualidad del equipo. */
+export const VALUE_MARKET: Record<ValueOutcome, string> = {
+  '1': '1',
+  X: 'X',
+  '2': '2',
+  over25: '+2.5 goles',
+};
+
 /** Valor de cada resultado con cuota disponible. */
 export function matchValues(match: Match): Partial<Record<ValueOutcome, PickValue>> {
   const mm = match.multiMarkets;

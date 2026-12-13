@@ -341,7 +341,7 @@ select:disabled {
 
   /* --- Layout shell --- */
   .page-shell {
-    max-width: 82.5rem;
+    max-width: 90rem; /* 1440px */
     margin-inline: auto;
     padding-inline: var(--space-page-x);
     padding-block: var(--space-page-y);
@@ -416,7 +416,7 @@ select:disabled {
   }
 
   .full-bleed-inner {
-    max-width: 82.5rem;
+    max-width: 90rem; /* 1440px */
     margin-inline: auto;
     padding-inline: var(--space-page-x);
   }
@@ -457,7 +457,7 @@ select:disabled {
 
   .nav-inner {
     position: relative;
-    max-width: 82.5rem;
+    max-width: 90rem; /* 1440px */
     margin-inline: auto;
     display: flex;
     align-items: center;
@@ -745,6 +745,9 @@ select:disabled {
     border-radius: var(--radius-lg);
     background: var(--track);
     scroll-padding-inline: 0.25rem;
+    /* Barra fina visible: el desplazamiento horizontal debe notarse */
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-border) transparent;
   }
   .league-tabs__tab {
     display: inline-flex;
@@ -803,6 +806,46 @@ select:disabled {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1rem;
+  }
+
+  /* Lista + columna de resumen (la columna aparece desde 1280 px) */
+  .predictions-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .round-summary {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .predictions-layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+    .round-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      position: sticky;
+      top: calc(var(--nav-height) + 1.5rem);
+    }
+  }
+  .round-summary__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    text-align: left;
+    font-size: var(--text-control-size);
+    background: transparent;
+    border: none;
+    transition: background 0.15s ease;
+  }
+  .round-summary__item:hover {
+    background: var(--surface-2);
   }
 
   /* Control segmentado (orden) */
@@ -950,15 +993,45 @@ select:disabled {
     outline-offset: -2px;
   }
 
-  /* Grid de fila: hora · equipos · 1 · X · 2 */
+  /* Grid de fila: hora · equipos · 1 · X · 2 (· +2.5 goles desde 1024 px).
+     La barra de título del día usa la misma plantilla para alinear las cabeceras. */
   .match-row-grid {
-    grid-template-columns: 4rem minmax(0, 1fr) repeat(3, 4.5rem);
-    column-gap: 0.5rem;
+    grid-template-columns: 3.25rem minmax(0, 1fr) repeat(3, 4rem);
+    column-gap: 0.375rem;
   }
-  @media (min-width: 640px) and (max-width: 899px) {
+  @media (min-width: 900px) {
     .match-row-grid {
-      grid-template-columns: 3.5rem minmax(0, 1fr) repeat(3, 4rem);
-      column-gap: 0.375rem;
+      grid-template-columns: 4rem minmax(0, 1fr) repeat(3, 4.5rem);
+      column-gap: 0.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .match-row-grid {
+      grid-template-columns: 4rem minmax(0, 1fr) repeat(3, 4.5rem) 6.5rem;
+    }
+  }
+  .over-col {
+    display: none !important;
+  }
+  @media (min-width: 1024px) {
+    .over-col {
+      display: flex !important;
+      margin-left: 1rem;
+    }
+  }
+  /* El badge de valor va junto al equipo si hay ancho; si no, debajo de los nombres */
+  .value-inline {
+    display: none;
+  }
+  .value-below {
+    display: flex;
+  }
+  @media (min-width: 900px) {
+    .value-inline {
+      display: inline-flex;
+    }
+    .value-below {
+      display: none;
     }
   }
 

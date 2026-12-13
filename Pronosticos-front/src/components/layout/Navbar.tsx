@@ -76,7 +76,7 @@ export const Navbar: React.FC = () => {
             <span className="nav-logo__word" aria-hidden>KRONOS</span>
           </NavLink>
 
-          <div className="hidden md:flex items-center gap-7 absolute left-1/2 -translate-x-1/2 h-full">
+          <div className="hidden lg:flex items-center gap-7 absolute left-1/2 -translate-x-1/2 h-full">
             {NAV_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
                 {l.label}
@@ -90,7 +90,7 @@ export const Navbar: React.FC = () => {
               <div className="relative" ref={dropRef}>
                 <button
                   onClick={() => setDropOpen((v) => !v)}
-                  className="focus-ring hidden md:flex items-center gap-2 px-2 min-h-[44px] rounded-[var(--radius-md)] transition-colors hover:bg-[var(--hover)]"
+                  className="focus-ring hidden lg:flex items-center gap-2 px-2 min-h-[44px] rounded-[var(--radius-md)] transition-colors hover:bg-[var(--hover)]"
                   type="button"
                   aria-expanded={dropOpen}
                   aria-haspopup="menu"
@@ -147,7 +147,7 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="hidden md:flex items-center gap-2">
+              <div className="hidden lg:flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => openLogin(false)}
@@ -171,30 +171,32 @@ export const Navbar: React.FC = () => {
               </div>
             )}
 
-            {user && (
-              <NavLink
-                to="/profile"
-                className="focus-ring md:hidden icon-btn"
-                aria-label={`Mi perfil (${user.nombres})`}
+            {/* .icon-btn fija display: la visibilidad responsive va en el contenedor */}
+            <div className="flex lg:hidden items-center">
+              {user && (
+                <NavLink
+                  to="/profile"
+                  className="icon-btn"
+                  aria-label={`Mi perfil (${user.nombres})`}
+                >
+                  <span className="avatar" aria-hidden>{initials}</span>
+                </NavLink>
+              )}
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label="Menú"
+                aria-expanded={menuOpen}
               >
-                <span className="avatar" aria-hidden>{initials}</span>
-              </NavLink>
-            )}
-
-            <button
-              type="button"
-              className="md:hidden icon-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Menú"
-              aria-expanded={menuOpen}
-            >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
           </div>
         </div>
 
         {menuOpen && (
-          <div className="md:hidden pb-3 pt-1 space-y-0.5" onClick={() => setMenuOpen(false)}>
+          <div className="lg:hidden pb-3 pt-1 space-y-0.5" onClick={() => setMenuOpen(false)}>
             {NAV_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={mobileLinkClass}>
                 {l.label}
