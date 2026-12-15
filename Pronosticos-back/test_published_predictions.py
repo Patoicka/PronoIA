@@ -18,8 +18,12 @@ class PublishedPredictionTests(unittest.TestCase):
             # `database` ya estaba importado con la base de .env: nunca escribir ahí.
             raise unittest.SkipTest(f"engine apunta a {engine.url.get_backend_name()}, no a SQLite")
         from models import PublishedPrediction
-        from published_predictions import get_or_publish, settle
+        from published_predictions import (get_or_publish, publish_recommendations,
+                                           publish_alternate_recommendations, publish_under35, settle)
         cls.get_or_publish = staticmethod(get_or_publish)
+        cls.publish_recommendations = staticmethod(publish_recommendations)
+        cls.publish_under35 = staticmethod(publish_under35)
+        cls.publish_alternate_recommendations = staticmethod(publish_alternate_recommendations)
         cls.settle = staticmethod(settle)
         Base.metadata.create_all(bind=engine, tables=[PublishedPrediction.__table__])
 
@@ -38,6 +42,14 @@ class PublishedPredictionTests(unittest.TestCase):
         self.assertEqual(repeated.markets, market)
         self.assertEqual(repeated.model_version, "v1")
         self.assertIsNone(self.get_or_publish(1002, "PL", past, market, "Too late", "v1"))
+        first_options = [{"market": "home", "odd": 1.5, "probability": 70}]
+        self.assertEqual(self.publish_recommendations(1001, first_options), first_options)
+        self.assertEqual(self.publish_recommendations(1001, [{"market": "away"}]), first_options)
+        self.assertEqual(self.publish_under35(1001, 72, "v2"), {"under35": 72})
+        self.assertEqual(self.publish_under35(1001, 10, "v3"), {"under35": 72})
+        extras = [{"market": "dc_1x", "odd": 1.5, "probability": 70}]
+        self.assertEqual(self.publish_alternate_recommendations(1001, extras), extras)
+        self.assertEqual(self.publish_alternate_recommendations(1001, [{"market": "dc_x2"}]), extras)
         self.assertTrue(self.settle(1001, 2, 1))
         self.assertTrue(self.settle(1001, 0, 9))
         from database import SessionLocal
@@ -45,6 +57,10 @@ class PublishedPredictionTests(unittest.TestCase):
         with SessionLocal() as db:
             record = db.query(PublishedPrediction).filter_by(provider_match_id=1001).one()
             self.assertEqual((record.final_home_score, record.final_away_score), (2, 1))
+            self.assertEqual(record.recommendations, first_options)
+            self.assertEqual(record.markets, market)
+            self.assertEqual(record.supplemental_model_version, "v2")
+            self.assertEqual(record.alternate_recommendations, extras)
 
     def test_live_service_returns_published_model_without_requesting_odds(self):
         from fastapi import Response
@@ -59,6 +75,9 @@ class PublishedPredictionTests(unittest.TestCase):
             markets=markets, analysis="Análisis guardado",
             published_at=datetime.now(timezone.utc), model_version="v1",
             features_source="model",
+            recommendations=None,
+            supplemental_markets=None,
+            alternate_recommendations=None,
         )
         response = Response()
         with (patch.object(service, "fetch_upcoming_matches", return_value=[raw]),

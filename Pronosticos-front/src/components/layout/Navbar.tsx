@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, User, LogOut, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { LoginModal } from '../ui/LoginModal';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { useAuth } from '../../context/useAuth';
+import { initialsOf } from '../../lib/initials';
 
 const NAV_LINKS: {
   to: string;
@@ -19,26 +20,53 @@ const NAV_LINKS: {
 export const Navbar: React.FC = () => {
   const { user, logout, notice, clearNotice, authPrompt, openAuth, closeAuth } = useAuth();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [dropOpen, setDropOpen] = useState(false);
-  const dropRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  /**
+   * Móvil: un único menú lateral (hamburguesa) con perfil, navegación y cerrar sesión.
+   * Escritorio: enlaces en la barra y menú de cuenta bajo el nombre.
+   */
+  const [openMenu, setOpenMenu] = useState<'nav' | 'account' | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const toggle = (menu: 'nav' | 'account') => setOpenMenu((m) => (m === menu ? null : menu));
+  const closeMenus = () => setOpenMenu(null);
 
-  // El menú de usuario se cierra al hacer clic fuera o con Escape.
+  // Al cambiar de página se cierra cualquier menú.
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setOpenMenu(null);
+  }
+
+  // Los menús flotan sobre la página: se cierran al tocar fuera o con Escape.
   useEffect(() => {
-    if (!dropOpen) return;
+    if (!openMenu) return;
     const onPointer = (e: PointerEvent) => {
-      if (!dropRef.current?.contains(e.target as Node)) setDropOpen(false);
+      if (!navRef.current?.contains(e.target as Node)) setOpenMenu(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropOpen(false);
+      if (e.key === 'Escape') setOpenMenu(null);
     };
+    // El menú lateral tapa la página: sin scroll detrás, foco dentro y de vuelta a la hamburguesa al cerrar.
+    const drawer = openMenu === 'nav';
+    const scrollRoot = document.getElementById('app');
+    const burger = burgerRef.current;
+    if (drawer) {
+      if (scrollRoot) scrollRoot.style.overflow = 'hidden';
+      drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    }
     document.addEventListener('pointerdown', onPointer);
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('keydown', onKey);
+      if (drawer) {
+        if (scrollRoot) scrollRoot.style.overflow = '';
+        burger?.focus();
+      }
     };
-  }, [dropOpen]);
+  }, [openMenu]);
 
   // Los avisos de éxito se ocultan solos; los de sesión caducada esperan al usuario.
   useEffect(() => {
@@ -53,28 +81,45 @@ export const Navbar: React.FC = () => {
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     `nav-link-mobile ${isActive ? 'nav-link-mobile-active' : ''}`;
 
-  const initials = user
-    ? `${user.nombres[0] ?? ''}${user.apellidos[0] ?? ''}`.toUpperCase()
-    : '';
+  const initials = user ? initialsOf(user.nombres) : '';
 
   const handleLogout = () => {
-    setDropOpen(false);
+    closeMenus();
     logout();
     navigate('/');
   };
 
-  const openLogin = (asRegister = false) => openAuth({ register: asRegister });
+  const openLogin = (asRegister = false) => {
+    closeMenus();
+    openAuth({ register: asRegister });
+  };
 
   return (
     <>
-      <nav className="nav-shell">
+      <nav className="nav-shell" ref={navRef}>
         <div className="nav-inner">
           {/* Logo provisional: el símbolo (con fondo propio) + el nombre en texto, legible en ambos temas.
               logo.png tiene el texto en blanco y desaparece sobre el tema claro. */}
-          <NavLink to="/" className="nav-logo focus-ring rounded-[var(--radius-sm)]" aria-label="Kronos — Inicio">
-            <img src="/logo-mark.png" alt="" className="nav-logo__mark" />
-            <span className="nav-logo__word" aria-hidden>KRONOS</span>
-          </NavLink>
+          <div className="flex items-center gap-1">
+            {/* Móvil: la hamburguesa va a la izquierda del nombre y abre el único menú */}
+            <div className="flex lg:hidden -ml-2">
+              <button
+                ref={burgerRef}
+                type="button"
+                className="icon-btn"
+                onClick={() => toggle('nav')}
+                aria-label="Abrir menú"
+                aria-expanded={openMenu === 'nav'}
+                aria-controls="nav-drawer"
+              >
+                <Menu size={22} />
+              </button>
+            </div>
+            <NavLink to="/" className="nav-logo focus-ring rounded-[var(--radius-sm)]" aria-label="Kronos — Inicio">
+              <img src="/logo-mark.png" alt="" className="nav-logo__mark hidden lg:block" />
+              <span className="nav-logo__word" aria-hidden>KRONOS</span>
+            </NavLink>
+          </div>
 
           <div className="hidden lg:flex items-center gap-7 absolute left-1/2 -translate-x-1/2 h-full">
             {NAV_LINKS.map((l) => (
@@ -87,13 +132,16 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
             {user ? (
-              <div className="relative" ref={dropRef}>
+              <div className="relative hidden lg:block">
+                {/* Cuenta: solo avatar en móvil; avatar + nombre en escritorio */}
                 <button
-                  onClick={() => setDropOpen((v) => !v)}
-                  className="focus-ring hidden lg:flex items-center gap-2 px-2 min-h-[44px] rounded-[var(--radius-md)] transition-colors hover:bg-[var(--hover)]"
+                  onClick={() => toggle('account')}
+                  className="focus-ring flex items-center gap-2 px-2 min-h-[44px] rounded-[var(--radius-md)] transition-colors hover:bg-[var(--hover)]"
                   type="button"
-                  aria-expanded={dropOpen}
+                  aria-expanded={openMenu === 'account'}
                   aria-haspopup="menu"
+                  aria-controls="account-menu"
+                  aria-label={`Cuenta de ${user.nombres}`}
                 >
                   <span className="avatar" aria-hidden>
                     {initials}
@@ -104,44 +152,40 @@ export const Navbar: React.FC = () => {
                   <ChevronDown
                     size={14}
                     style={{ color: 'var(--text-muted)' }}
-                    className={`transition-transform ${dropOpen ? 'rotate-180' : ''}`}
+                    className={`transition-transform ${openMenu === 'account' ? 'rotate-180' : ''}`}
+                    aria-hidden
                   />
                 </button>
 
-                {dropOpen && (
-                  <div
-                    className="absolute right-0 top-full mt-2 w-56 overflow-hidden"
-                    style={{
-                      background: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 'var(--radius-md)',
-                      boxShadow: 'var(--shadow-modal)',
-                    }}
-                  >
-                    <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-                      <p className="text-meta truncate" style={{ color: 'var(--text)', fontWeight: 700 }}>
-                        {user.nombres} {user.apellidos}
-                      </p>
-                      <p className="text-meta truncate">{user.correo}</p>
+                {openMenu === 'account' && (
+                  <div id="account-menu" className="nav-popover nav-popover--account fade-in" role="menu" aria-label="Cuenta">
+                    <div className="nav-popover__who">
+                      <span className="avatar" aria-hidden>{initials}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}>
+                          {user.nombres}
+                        </span>
+                        <span className="block truncate text-meta">{user.correo}</span>
+                      </span>
                     </div>
                     <button
                       onClick={() => {
-                        setDropOpen(false);
+                        closeMenus();
                         navigate('/profile');
                       }}
-                      className="focus-ring w-full flex items-center gap-2 px-4 min-h-[44px] font-medium transition hover:bg-[var(--hover)]"
-                      style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)' }}
+                      className="nav-popover__item"
                       type="button"
+                      role="menuitem"
                     >
-                      <User size={14} /> Mi perfil
+                      <User size={16} aria-hidden /> Mi perfil
                     </button>
                     <button
                       onClick={handleLogout}
-                      className="focus-ring w-full flex items-center gap-2 px-4 min-h-[44px] font-medium transition hover:bg-[var(--hover)]"
-                      style={{ color: 'var(--danger)', fontSize: 'var(--text-control-size)' }}
+                      className="nav-popover__item is-danger"
                       type="button"
+                      role="menuitem"
                     >
-                      <LogOut size={14} /> Cerrar sesión
+                      <LogOut size={16} aria-hidden /> Cerrar sesión
                     </button>
                   </div>
                 )}
@@ -171,94 +215,66 @@ export const Navbar: React.FC = () => {
               </div>
             )}
 
-            {/* .icon-btn fija display: la visibilidad responsive va en el contenedor */}
-            <div className="flex lg:hidden items-center">
-              {user && (
-                <NavLink
-                  to="/profile"
-                  className="icon-btn"
-                  aria-label={`Mi perfil (${user.nombres})`}
-                >
-                  <span className="avatar" aria-hidden>{initials}</span>
-                </NavLink>
-              )}
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Menú"
-                aria-expanded={menuOpen}
-              >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
           </div>
         </div>
 
-        {menuOpen && (
-          <div className="lg:hidden pb-3 pt-1 space-y-0.5 nav-inner-pad" onClick={() => setMenuOpen(false)}>
-            {NAV_LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={mobileLinkClass}>
-                {l.label}
-              </NavLink>
-            ))}
-            {user ? (
-              <>
-                <p
-                  className="px-4 pt-3 pb-1 text-meta truncate"
-                  style={{ color: 'var(--text-dim)', borderTop: '1px solid var(--line)' }}
-                >
-                  Sesión iniciada como{' '}
-                  <span style={{ color: 'var(--text)', fontWeight: 600 }}>{user.nombres}</span>
-                </p>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate('/profile');
-                  }}
-                  className="nav-link-mobile w-full text-left"
-                  type="button"
-                >
-                  Mi perfil
+        {/* Móvil: menú lateral desde la izquierda, a todo el alto, sin ocupar todo el ancho */}
+        {openMenu === 'nav' && (
+          <>
+            <div className="nav-backdrop lg:hidden" onClick={closeMenus} aria-hidden />
+            <div
+              ref={drawerRef}
+              id="nav-drawer"
+              className="nav-drawer lg:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú"
+            >
+              <div className="nav-drawer__top">
+                {user ? (
+                  <NavLink to="/profile" className="nav-drawer__profile" onClick={closeMenus} aria-label={`Mi perfil: ${user.nombres}`}>
+                    <span className="avatar nav-drawer__avatar" aria-hidden>{initials}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>
+                        {user.nombres}
+                      </span>
+                      <span className="block truncate text-meta">Ver perfil</span>
+                    </span>
+                  </NavLink>
+                ) : (
+                  <span className="nav-logo__word px-2" aria-hidden>KRONOS</span>
+                )}
+                <button type="button" className="icon-btn flex-shrink-0" onClick={closeMenus} aria-label="Cerrar menú">
+                  <X size={20} />
                 </button>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    handleLogout();
-                  }}
-                  className="nav-link-mobile w-full text-left"
-                  style={{ color: 'var(--danger)' }}
-                  type="button"
-                >
-                  Cerrar sesión
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openLogin(false);
-                  }}
-                  className="nav-link-mobile w-full text-left"
-                  type="button"
-                >
-                  Iniciar sesión
-                </button>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openLogin(true);
-                  }}
-                  className="nav-link-mobile w-full text-left"
-                  style={{ color: 'var(--text)', fontWeight: 600 }}
-                  type="button"
-                >
-                  Crear cuenta
-                </button>
-              </>
-            )}
-          </div>
+              </div>
+
+              <nav className="nav-drawer__links" aria-label="Secciones">
+                {NAV_LINKS.map((l) => (
+                  <NavLink key={l.to} to={l.to} end={l.end} className={mobileLinkClass} onClick={closeMenus}>
+                    {l.label}
+                  </NavLink>
+                ))}
+              </nav>
+
+              <div className="nav-drawer__bottom">
+                {user ? (
+                  <button type="button" className="nav-popover__item is-danger" onClick={handleLogout}>
+                    <LogOut size={18} aria-hidden /> Cerrar sesión
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <button type="button" className="btn-primary w-full" onClick={() => openLogin(true)}>
+                      Crear cuenta
+                    </button>
+                    <button type="button" className="btn-secondary w-full" onClick={() => openLogin(false)}>
+                      Iniciar sesión
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
         )}
       </nav>
 

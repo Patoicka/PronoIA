@@ -3,12 +3,12 @@ import { apiJson } from './api';
 
 export type { DashboardStats, DashboardStatsPeriod };
 
-export async function getDashboardStats(period: DashboardStatsPeriod): Promise<DashboardStats> {
+export async function getDashboardStats(period: DashboardStatsPeriod, signal?: AbortSignal): Promise<DashboardStats> {
   const counts = await apiJson<{
     totalPredictions: number;
     evaluatedPredictions: number;
     correctPredictions: number;
-  }>(`/api/predictions/stats?period=${period}`);
+  }>(`/api/predictions/stats?period=${period}`, { signal });
   return buildDashboardStats(counts);
 }
 

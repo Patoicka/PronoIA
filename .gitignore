@@ -15,6 +15,7 @@ venv/
 
 # Datos y BD locales
 Pronosticos-back/data/
+Pronosticos-back/backups/
 *.sqlite3
 
 # Node modules y build (aunque el front ya tiene su gitignore, es bueno asegurarlo)

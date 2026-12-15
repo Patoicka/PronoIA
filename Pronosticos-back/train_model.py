@@ -17,7 +17,7 @@ from feature_contract import FEATURE_COLS
 from model_adapter import FeatureSubsetModel
 
 PROCESSED = Path("data/processed")
-TARGETS = {"1x2": "target_1x2", "over25": "target_o25", "btts": "target_btts"}
+TARGETS = {"1x2": "target_1x2", "over25": "target_o25", "under35": "target_u35", "btts": "target_btts"}
 
 
 def make_model(multiclass: bool):
@@ -52,6 +52,7 @@ def train_all():
     if not path.exists():
         raise FileNotFoundError(f"Falta {path}. Ejecuta etl.py y feature_engineering.py.")
     raw = pd.read_csv(path)
+    raw["target_u35"] = (raw["home_score"] + raw["away_score"] <= 3).astype(int)
     df = raw.dropna(subset=FEATURE_COLS + list(TARGETS.values()) + ["date"])
     df["date"] = pd.to_datetime(df["date"])
     df = df.sort_values(["date", "id"]).reset_index(drop=True)
@@ -139,7 +140,7 @@ def train_all():
     report["model_version"] = f"{df.date.max().date()}-{fingerprint}"
     report["model_files"] = {
         name: hashlib.sha256((models_dir / f"model_{name}.pkl").read_bytes()).hexdigest()
-        for name in ("1x2", "over25")
+        for name in ("1x2", "over25", "under35")
     }
     (models_dir / "evaluation.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({

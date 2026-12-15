@@ -191,6 +191,17 @@ def _blocking_reason(record: PublishedPrediction, user_id: int, db: Session) -> 
     return None
 
 
+def get_stored_analysis(match_id: int, db: Session) -> Optional[dict]:
+    """Solo lectura: el análisis de IA ya guardado, o None. Nunca llama al proveedor
+    ni cuenta para los límites; sirve para mostrarlo al abrir el partido sin gastar."""
+    record = db.query(PublishedPrediction).filter_by(
+        provider="football-data.org", provider_match_id=match_id
+    ).first()
+    if record is None or not record.ai_analysis:
+        return None
+    return _payload(record)
+
+
 def get_match_analysis(
     match_id: int,
     user_id: int,

@@ -25,8 +25,18 @@ Aplicación de pronósticos de fútbol. `Pronosticos-front/` contiene React y Vi
 2. En `Pronosticos-back/`, inicia PostgreSQL con `docker compose up -d db`.
    Si el puerto 5432 está ocupado, usa otro `POSTGRES_PORT` en `.env` y actualiza
    `DATABASE_URL` con el mismo puerto.
-3. Instala `requirements.txt` en un entorno virtual y arranca la API desde esa
-   carpeta con `python init_db.py` y después `uvicorn main:app --reload --port 8002`.
+3. Instala `requirements.txt` en un entorno virtual (`.venv`) y, desde esa carpeta,
+   ejecuta `python init_db.py`. Después arranca la API con recarga automática, para
+   que cada cambio en el código se aplique sin reiniciarla a mano:
+
+   ```
+   .venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8002 --reload --timeout-graceful-shutdown 3
+   ```
+
+   `--timeout-graceful-shutdown` evita que la recarga se quede esperando a conexiones
+   abiertas del navegador (en Windows el proceso viejo seguía atendiendo sin recargar).
+
+   En macOS/Linux, el intérprete es `.venv/bin/python`.
 4. En `Pronosticos-front/`, ejecuta `npm ci` y `npm run dev`. Configura
    `VITE_API_URL` en un `.env.local` si la API usa otra dirección.
 

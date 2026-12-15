@@ -31,6 +31,21 @@ class SupportedMarketsTests(unittest.TestCase):
 
         self.assertEqual(calls, ["h2h,totals,btts", "h2h,totals", "h2h,totals"])
 
+    def test_extracts_event_quotes_without_adding_synthetic_prices(self):
+        game = {"bookmakers": [{"key": "onexbet", "title": "1xBet", "markets": [
+            {"key": "double_chance", "outcomes": [
+                {"name": "Home FC or Draw", "price": 1.45},
+                {"name": "Away or Draw", "price": 1.72},
+            ]},
+            {"key": "alternate_totals", "outcomes": [
+                {"name": "Under", "point": 3.5, "price": 1.5},
+            ]},
+        ]}]}
+        result = odds_client.extract_event_alternates(game, "Home", "Away")
+        self.assertEqual(result["dc_1x_odd"], 1.45)
+        self.assertEqual(result["dc_x2_odd"], 1.72)
+        self.assertEqual(result["under35_odd"], 1.5)
+
 
 if __name__ == "__main__":
     unittest.main()

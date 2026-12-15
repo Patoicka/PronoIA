@@ -3,9 +3,49 @@
 Todas las mejoras visuales y de conexión con la IA se documentarán en este archivo.
 
 ## [Sin publicar] - Documentación de Resultados
+- Resultados, rediseñado con la retícula de Predicciones: tarjetas por día con hora, liga,
+  escudos y marcador, la sugerencia principal (texto, confianza, probabilidad y cuota) y una
+  etiqueta Acertada / Fallada / Pendiente. Arriba, el mismo panel de acierto que Inicio
+  (ahora en `components/ui/StatsBoard.tsx`) y un selector Terminados / Pendientes; sin
+  terminados, abre en Pendientes. Se retiró el selector por mercado y las «Proyecciones».
+- Inicio y Resultados cuentan solo la sugerencia principal de cada partido.
+- Resultados separa sugerencias con cuota, 1X2, doble oportunidad y goles;
+  distingue las proyecciones derivadas de los picks con cuota guardada.
+- Las tarjetas y el modal muestran opciones por valor y nivel de confianza.
+  Cuando no hay ventaja estimada en la cuota, se indica explícitamente.
+- Resultados muestra el acierto 1X2 acumulado desde la API real, con cantidad
+  de partidos evaluados, sin calcularlo sobre la lista limitada a 100 filas.
 - Nuevo `PLAN-RESULTADOS.md`: describe cómo verificar los primeros partidos liquidados desde
   `/api/predictions/results` hasta la pantalla y distingue los pronósticos pendientes de los
   resultados confirmados. La página conserva el estado vacío mientras no haya filas liquidadas.
+- Modal del partido más compacto: el 1X2 es una sola barra 1·X·2 con su leyenda en lugar de
+  tres recuadros, sin etiquetas de valor (viven en Opciones), y la explicación ocupa todo el
+  ancho. El análisis se ve como vista previa de 4 líneas con un botón «Leer más» centrado
+  sobre un degradado; se despliega dentro del cuerpo del modal (sin scroll anidado) y
+  «Mostrar menos» queda fijo al pie mientras se lee. Con sesión, al abrir el partido solo se
+  consulta si ya hay análisis de IA guardado (`/analysis/stored`, sin tokens) y, si lo hay, la
+  vista previa lo muestra; generarlo ocurre únicamente al pulsar «Leer análisis completo».
+- Perfil: solo nombre y correo (ya no pide apellidos, teléfono ni fecha de nacimiento) y sin
+  botón de cerrar sesión. Las iniciales del avatar salen del nombre. Políticas versión
+  `2026-12-14`: «Tus datos» ya no menciona apellidos, teléfono ni fecha de nacimiento. Se quita el texto «Sesión iniciada como».
+- Móvil con un solo menú: la hamburguesa va a la izquierda del nombre KRONOS (sin el símbolo
+  del logo ni avatar en la barra) y abre un panel lateral desde la izquierda, a todo el alto y
+  sin ocupar todo el ancho. Arriba, avatar y nombre (abren Mi perfil); en medio, la navegación;
+  abajo, Cerrar sesión (sin sesión: Crear cuenta / Iniciar sesión). Se cierra al tocar fuera,
+  con Escape o al navegar, y bloquea el scroll de la página mientras está abierto. En escritorio
+  siguen los enlaces en la barra y el menú de cuenta bajo el nombre.
+- Predicciones: sin orden por valor; leyenda de una línea solo en escritorio. En móvil cada
+  partido muestra su sugerencia (o el resultado más probable) en lugar de las celdas 1·X·2.
+- Las sugerencias se leen con el nombre del equipo («Gana Liverpool FC», no «Local») en la
+  lista, el modal y Resultados; el recuadro del pick del modal mantiene el porcentaje a la
+  derecha en cualquier ancho.
+- Inicio: «Kronos en números» pasa a un solo panel con anillo de acierto (verde/rojo) y las
+  cifras al lado; la foto del hero se ve en móvil. Se retiran la tarjeta de acierto histórico
+  (la cifra pasa a Metodología › Evaluación del modelo) y la fila de características, que ya
+  cubre Metodología.
+- Las pestañas Opciones y Goles se unen en «Opciones»: una tabla por grupo (resultado final,
+  gana o empata, goles del partido y de cada equipo) con probabilidad, cuota y una marca que
+  indica la probabilidad que exige la cuota. Las etiquetas de recomendación van en cada fila.
 - Retirado el plan de rediseño ya implementado; las decisiones de interfaz permanecen en este
   registro y en los commits de la rama.
 

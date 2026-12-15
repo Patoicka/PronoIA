@@ -3,6 +3,39 @@
 Todas las mejoras notables de la Inteligencia Artificial y la API se documentarán en este archivo.
 
 ## [Sin publicar] - Plan operativo de Resultados
+- `/api/predictions/results` y `/api/predictions/stats` cuentan solo la sugerencia principal
+  de cada partido (cuota capturada antes del inicio), en `prediction_stats.primary_pick`.
+  Los partidos sin sugerencia no entran. Cada fila trae `status` (`won`/`lost`/`pending`)
+  y `pick`; ya no se devuelven los mercados completos.
+- `RESULTS_SINCE=AAAA-MM-DD` (opcional) deja fuera de Resultados e Inicio lo anterior a esa
+  fecha sin borrar datos, para empezar de cero tras reentrenar.
+- Migración `0008_drop_unused_schema`: retira las tablas sin uso (`managers`, `players`,
+  `referees`, `player_match_stats`, `predictions`), 17 columnas de `matches` que el ETL no
+  escribe, `teams.city/stadium_name/altitude/market_value` y `users.apellidos/telefono/
+  fecha_nacimiento`. `is_active` se conserva. Probada de ida y vuelta en una base temporal;
+  respaldo previo en `data/backups/pronosticos_before_0008_2026-12-14.dump`.
+- Registro y perfil solo manejan nombre y correo; `PUT /api/auth/me` rechaza un nombre vacío.
+  Las Políticas pasan a la versión `2026-12-14` (sección de datos actualizada).
+- Retirado `GET /api/matches` (histórico del ETL), que el front no usaba. `etl.py` solo carga
+  id y nombre de los equipos.
+- Base local: borrados los 10 usuarios de prueba; queda solo la cuenta más reciente.
+- Nuevo `GET /api/matches/{id}/analysis/stored` (con sesión): devuelve el análisis de IA ya
+  guardado o `null`. Solo lee la base de datos; nunca llama a DeepSeek ni cuenta para los
+  límites. Generar sigue siendo exclusivo de `/analysis`, una vez por partido.
+- Mercado Under 3.5 entrenado y publicado con versión y hora propias; el
+  backtest temporal registra log loss 0,620 frente a 0,627 de referencia.
+- Sugerencias por 1X2, goles y doble oportunidad con cuota mínima 1,30,
+  categorías de valor/confianza y capturas de cuota inmutables antes del inicio.
+- Migraciones aditivas 0005–0007; respaldo PostgreSQL local verificado antes de
+  aplicarlas. Captura prospectiva de 25 listas iniciales y 7 alternativas.
+- Liquidados 29 pronósticos locales con marcadores `FINISHED` del proveedor y
+  comprobada la repetición sin nuevas liquidaciones. Actualizado el estado de
+  equipos con 705 partidos; último resultado del 14 de diciembre de 2026.
+- Añadido `period=all` a estadísticas para mostrar la efectividad histórica y
+  excluidas publicaciones tardías de la API de resultados y estadísticas.
+- Añadido `run_results_cycle.py` para registrar en un JSON fechado la
+  sincronización, actualización de equipos e informe prospectivo, con error
+  de proceso si falla algún paso.
 - Documentado en `PLAN-RESULTADOS.md` el recorrido de publicación prepartido, sincronización de
   marcadores `FINISHED`, verificación de los endpoints y criterios para el primer resultado real.
 - Identificada la programación y observación de `prefetch_predictions.py`, `sync_results.py`,

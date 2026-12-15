@@ -3,8 +3,7 @@ import { Lock } from 'lucide-react';
 import type { Match } from '../../types/match';
 import { uniqueTopPick } from '../../lib/matchRounds';
 import { TeamCrest } from './TeamCrest';
-import { ValueBadge } from './ValueBadge';
-import { bestValue } from '../../lib/value';
+import { recommendationLabel, recommendationText } from '../../lib/recommendations';
 
 interface MatchCardProps {
   match: Match;
@@ -63,20 +62,38 @@ const TeamLine: React.FC<{ name: string; logo?: string; badge?: React.ReactNode 
 /**
  * Fila de partido dentro de la tarjeta del día.
  * Escritorio: hora · equipos apilados · 1 · X · 2 (· +2.5 goles en pantallas anchas).
- * Móvil: hora + equipos arriba y las tres celdas a todo el ancho debajo.
+ * Móvil: hora + equipos arriba y, debajo, la sugerencia (el 1·X·2 completo está en el modal).
  */
 export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0, showDate = false }) => {
   const mm = match.multiMarkets;
   const top = mm ? uniqueTopPick(mm) : null;
-  const value = bestValue(match);
+  const recommendation = match.recommendations?.find((item) => item.primary);
   const time = formatTime(match.sortDate, match.time);
   const day = showDate ? formatDay(match.sortDate) : '';
   const probs: Record<Outcome, number> | null = mm ? { '1': mm.win1, X: mm.draw, '2': mm.win2 } : null;
 
-  // La etiqueta de valor va junto al equipo del resultado; empate y goles van debajo.
-  const badge = value ? <ValueBadge value={value.value} market={value.outcome} /> : null;
-  const homeBadge = value?.outcome === '1' ? badge : null;
-  const awayBadge = value?.outcome === '2' ? badge : null;
+  const badge = recommendation ? (
+    <span className="text-meta" style={{ color: 'var(--text-muted)' }}>
+      {recommendationLabel[recommendation.category]}: {recommendationText(recommendation, match.home, match.away)} · cuota{' '}
+      {recommendation.odd.toFixed(2)}
+    </span>
+  ) : null;
+
+  /**
+   * Móvil: en lugar de 1·X·2 (que ya están en el modal) se muestra la sugerencia;
+   * sin sugerencia con cuota, el resultado más probable según el modelo.
+   */
+  const outcomeText: Record<Outcome, string> = { '1': `Gana ${match.home}`, X: 'Empate', '2': `Gana ${match.away}` };
+  const mobilePick = recommendation
+    ? {
+        eyebrow: `Sugerencia · ${recommendationLabel[recommendation.category]}`,
+        text: recommendationText(recommendation, match.home, match.away),
+        prob: recommendation.probability,
+        odd: recommendation.odd as number | undefined,
+      }
+    : probs && top
+      ? { eyebrow: 'Pronóstico del modelo', text: outcomeText[top], prob: probs[top], odd: undefined }
+      : null;
 
   const timeEl = match.live ? (
     <span className="font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-meta-size)' }}>
@@ -95,20 +112,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0,
     </span>
   );
 
-  const teams = (
+  const teams = (withBadge: boolean) => (
     <div className="min-w-0 flex flex-col gap-1.5">
-      <TeamLine name={match.home} logo={match.homeLogo} badge={homeBadge} />
-      <TeamLine name={match.away} logo={match.awayLogo} badge={awayBadge} />
-      {/* Badge debajo de los nombres: siempre para X/+2.5; para 1/2 solo cuando el ancho es justo */}
-      {badge && (
-        <div className={value?.outcome === '1' || value?.outcome === '2' ? 'value-below' : 'flex'}>
-          {badge}
-        </div>
-      )}
+      <TeamLine name={match.home} logo={match.homeLogo} />
+      <TeamLine name={match.away} logo={match.awayLogo} />
+      {withBadge && badge}
     </div>
   );
 
-  const cells = (withKey: boolean) =>
+  const cells = () =>
     probs ? (
       OUTCOMES.map((o) => (
         <span
@@ -116,7 +128,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0,
           className={`prob-cell${top === o.key ? ' is-pick' : ''}`}
           aria-label={`${o.label}: ${pct(probs[o.key])}${top === o.key ? ', pronóstico del modelo' : ''}`}
         >
-          {withKey && <span className="prob-cell__key" aria-hidden>{o.key}</span>}
           <span aria-hidden>{pct(probs[o.key])}</span>
         </span>
       ))
@@ -125,7 +136,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0,
         <span className="sr-only">Pronóstico disponible con cuenta gratis</span>
         {OUTCOMES.map((o) => (
           <span key={o.key} className="prob-cell is-locked" aria-hidden title="Pronóstico disponible con cuenta gratis">
-            {withKey && <span className="prob-cell__key">{o.key}</span>}
             <Lock size={14} />
           </span>
         ))}
@@ -157,8 +167,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0,
       {/* —— Escritorio / tablet —— */}
       <div className="match-row-grid hidden sm:grid w-full items-center">
         {timeEl}
-        {teams}
-        {cells(false)}
+        {teams(true)}
+        {cells()}
         <span className="over-col prob-cell" aria-label={mm ? `Más de 2.5 goles: ${pct(mm.over25)}` : undefined}>
           {mm ? <span aria-hidden>{pct(mm.over25)}</span> : match.locked ? <Lock size={14} aria-hidden /> : '—'}
         </span>
@@ -168,11 +178,26 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onClick, index = 0,
       <div className="flex sm:hidden flex-col gap-3 w-full">
         <div className="grid items-start gap-3" style={{ gridTemplateColumns: '3.25rem minmax(0, 1fr)' }}>
           <div className="pt-1">{timeEl}</div>
-          {teams}
+          {teams(false)}
         </div>
-        <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-          {cells(true)}
-        </div>
+        {mobilePick ? (
+          <div className="match-pick-strip">
+            <span className="min-w-0">
+              <span className="match-pick-strip__eyebrow">{mobilePick.eyebrow}</span>
+              <span className="match-pick-strip__text">
+                {mobilePick.text}
+                {mobilePick.odd != null && <span className="text-mono match-pick-strip__odd"> · cuota {mobilePick.odd.toFixed(2)}</span>}
+              </span>
+            </span>
+            <span className="match-pick-strip__pct text-mono">{pct(mobilePick.prob)}</span>
+          </div>
+        ) : match.locked ? (
+          <p className="match-pick-strip is-muted">
+            <Lock size={14} aria-hidden /> Pronóstico disponible con cuenta gratis
+          </p>
+        ) : (
+          <p className="match-pick-strip is-muted">Sin predicción</p>
+        )}
       </div>
     </div>
   );

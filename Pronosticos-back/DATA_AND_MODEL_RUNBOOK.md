@@ -65,21 +65,61 @@ no duplica partidos. Con `FOOTBALL_DATA_TOKEN` usa la API; si no hay token, usa
 la última temporada disponible en `data/openfootball` (actualiza primero el
 checkout con `git pull`). El backend recarga el archivo actualizado automáticamente.
 
+Para ejecutar y registrar ambos pasos como una sola tarea periódica, usa
+`python run_results_cycle.py` desde este directorio. Sale con error si falla la
+sincronización o la actualización de equipos; guarda un JSON fechado en
+`data/processed/operations/` con conteos e informe prospectivo. La salida JSON
+del proceso permite que el programador registre cada ejecución y avise si el
+código de salida es distinto de cero. Reconstruye el estado aunque no se haya
+liquidado ningún pronóstico: otros partidos de la liga también aportan datos
+para los próximos. Comparte las descargas `FINISHED` entre liquidación y estado
+para consultar cada liga una sola vez por ciclo. Programa aparte `prefetch_predictions.py`
+varias veces al día, antes de los inicios; necesita modelos y estado fresco.
+
+`prefetch_recommendations.py` captura una vez las cuotas de 1X2 y goles y,
+para hasta dos eventos próximos por liga, consulta líneas alternativas y doble
+oportunidad. Publica opciones solo con cuota decimal de al menos 1.30. Marca
+«Valor» cuando el valor esperado estimado supera 3 %; si no hay opción de valor,
+la principal es la de mayor probabilidad y se clasifica por confianza: alta
+desde 70 %, media desde 55 %, arriesgada por debajo. Las
+opciones y sus cuotas se guardan antes del inicio y no se reemplazan por cuotas
+posteriores. El proveedor cobra créditos por mercado y región: una ejecución
+puede consumir hasta unos 30 créditos; revisa el saldo antes de programarla y
+no la ejecutes cada hora con el plan gratuito.
+
+El modelo Under 3.5 se evaluó en el bloque temporal reservado y se publica con
+fecha y versión propias cuando el 1X2 del partido ya existía. Esto permite
+medirlo prospectivamente sin modificar las probabilidades originales. Las
+opciones de valor son hipótesis del modelo, no rentabilidad demostrada: registra
+acierto, rendimiento por unidad y resultado por mercado y cuota en los siguientes
+partidos finalizados. `prospective_report.py` informa estas medidas por mercado,
+categoría y opción principal; mientras `n=0`, no hay rendimiento observado.
+
+DeepSeek queda limitado a explicar los datos publicados. Un proveedor de texto
+distinto, como Groq, necesita una evaluación prospectiva separada antes de
+modificar probabilidades o elegir cuotas; cambiar de API no demuestra mejora.
+
 Cuando el proveedor use un nombre distinto al CSV, añade un mapeo exacto en
 `data/team_aliases.json`, por ejemplo `{"Manchester City FC": "Manchester City"}`.
 Los equipos nuevos parten de Elo 1500 y quedan marcados como `model_cold_start`;
 revisa `cold_start_teams` y añade alias cuando un nombre ya existe en el
 histórico. No se usa emparejamiento aproximado de clubes.
 
-El endpoint `/api/predictions/results` entrega las predicciones publicadas y
-el marcador final. `/api/predictions/stats` calcula aciertos 1X2 reales. Los
-resultados son posteriores; no cambian los porcentajes guardados.
+El endpoint `/api/predictions/results` entrega la sugerencia principal de cada
+partido (la opción con cuota capturada antes del inicio) con su estado: acertada,
+fallada o pendiente. `/api/predictions/stats` cuenta solo esas sugerencias; los
+partidos sin sugerencia no entran. Los resultados son posteriores; no cambian los
+porcentajes ni las cuotas guardadas.
+
+Para empezar a contar de cero (por ejemplo, tras reentrenar el modelo) define
+`RESULTS_SINCE=AAAA-MM-DD` en `.env`: los partidos anteriores dejan de contar en
+Resultados e Inicio, pero no se borran. Reinicia la API para aplicarlo.
 
 ### Seguimiento de calidad prospectiva
 
 Ejecuta `python prospective_report.py` después de `sync_results.py`. El informe
 JSON usa solo pronósticos publicados **antes** del inicio y con marcador final.
-Entrega acierto, log loss y Brier de 1X2 y más de 2.5 goles, además de resultados
+Entrega acierto, log loss y Brier de 1X2, más de 2.5 y menos de 3.5 goles, además de resultados
 por versión de modelo y competición. `calibration_over25` agrupa probabilidad
 pronosticada y frecuencia observada en diez intervalos; las celdas con pocos
 partidos no permiten conclusiones estables.

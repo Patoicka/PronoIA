@@ -2,7 +2,7 @@
  * Políticas de Kronos. Al cambiar el contenido, actualiza POLICY_VERSION aquí y
  * en el back (auth.py), que guarda qué versión aceptó cada usuario.
  */
-export const POLICY_VERSION = '2026-12-12';
+export const POLICY_VERSION = '2026-12-14';
 
 /** Correo para pedir la baja de la cuenta. Vacío: el texto no muestra dirección. */
 export const POLICY_CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL ?? '').trim();
@@ -64,7 +64,7 @@ export const POLICY_SECTIONS: PolicySection[] = [
     id: 'privacidad',
     title: 'Tus datos',
     paragraphs: [
-      'Al crear tu cuenta guardamos tu nombre, tu correo y tu contraseña cifrada (nunca la vemos), además de la fecha en que aceptaste estas Políticas. Si lo deseas, puedes añadir apellidos, teléfono y fecha de nacimiento en tu perfil.',
+      'Al crear tu cuenta guardamos tu nombre, tu correo y tu contraseña cifrada (nunca la vemos), además de la fecha en que aceptaste estas Políticas. No pedimos más datos personales.',
       'Usamos estos datos solo para identificarte y mantener tu sesión. No los vendemos ni los compartimos con terceros. Al proveedor de IA solo le enviamos datos de los partidos, nunca datos tuyos.',
       'Tu sesión se guarda en tu navegador. No usamos cookies publicitarias ni herramientas de seguimiento.',
       POLICY_CONTACT_EMAIL

@@ -1,9 +1,9 @@
 /** Periodo del selector "Kronos en números". */
-export type DashboardStatsPeriod = 'today' | '7d' | '30d';
+export type DashboardStatsPeriod = 'today' | '7d' | '30d' | 'all';
 
 /**
  * Métricas de rendimiento de predicciones.
- * Misma forma para mock y (futuro) API real.
+ * Calculadas a partir de pronósticos publicados y resultados reales.
  */
 export interface DashboardStats {
   totalPredictions: number;

@@ -28,16 +28,16 @@ def normalized(name: str) -> str:
     return name.strip().lower()
 
 
-def refresh() -> dict:
+def refresh(matches: list[dict] | None = None) -> dict:
     token = os.getenv("FOOTBALL_DATA_TOKEN", "")
-    if not BASE.exists() or not (token or SOURCE.exists()):
+    if not BASE.exists() or not (matches is not None or token or SOURCE.exists()):
         raise RuntimeError("Se requiere team_state.json y FOOTBALL_DATA_TOKEN u OpenFootball local")
     state = json.loads(BASE.read_text(encoding="utf-8"))
     aliases = json.loads(ALIASES.read_text(encoding="utf-8")) if ALIASES.exists() else {}
     teams = state["teams"]
     h2h = state["h2h"]
-    matches = []
-    if token:
+    if matches is None and token:
+        matches = []
         for code in COMPETITIONS:
             response = requests.get(
                 f"{FOOTBALL_DATA_BASE}/competitions/{code}/matches",
@@ -45,7 +45,8 @@ def refresh() -> dict:
             )
             response.raise_for_status()
             matches.extend(response.json().get("matches", []))
-    else:
+    elif matches is None:
+        matches = []
         current_season = max(path for path in SOURCE.iterdir() if path.is_dir() and path.name[:4].isdigit() and "-" in path.name)
         for filename, _, _ in LEAGUES.values():
             path = current_season / filename

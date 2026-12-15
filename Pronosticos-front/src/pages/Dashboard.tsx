@@ -1,16 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  ArrowRight,
-  ChevronRight,
-  BarChart3,
-  CheckCircle2,
-  XCircle,
-  Crosshair,
-  Brain,
-  Globe2,
-  Shield,
-  LineChart,
-} from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PageLoader } from '../components/ui/PageLoader';
 import { useMatchParam } from '../lib/useMatchParam';
@@ -18,16 +7,15 @@ import type { Match } from '../types/match';
 import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
 import { useAuth } from '../context/useAuth';
 import {
-  formatAccuracy,
   getDashboardStats,
   type DashboardStats,
   type DashboardStatsPeriod,
 } from '../lib/dashboardStats';
 import { MatchModal } from '../components/ui/MatchModal';
+import { StatsBoard } from '../components/ui/StatsBoard';
 import { TeamCrest } from '../components/ui/TeamCrest';
 import { LeagueMark } from '../components/ui/LeagueMark';
 import { leaguesList } from '../data/leagues';
-import { getModelBacktest, type ModelBacktest } from '../lib/modelBacktest';
 
 const HERO_IMG = '/images/hero/portada.jpg';
 
@@ -70,18 +58,6 @@ function cachedDashboardMatches(): Match[] | null {
   return cached.every(Boolean) ? cached.flatMap((c) => c!.data) : null;
 }
 
-function formatPct(n: number): string {
-  return `${n.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-}
-
-function formatMonthYear(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString('es', { month: 'long', year: 'numeric' });
-}
-
 function formatMatchWhen(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -102,13 +78,6 @@ export const Dashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('7d');
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
-  const [backtest, setBacktest] = useState<ModelBacktest | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getModelBacktest(controller.signal).then(setBacktest).catch(() => setBacktest(null));
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,24 +169,9 @@ export const Dashboard: React.FC = () => {
           />
         </div>
 
-        <div
-          className="absolute inset-0 z-0 sm:hidden"
-          style={{
-            backgroundImage: `url(${HERO_IMG})`,
-            backgroundSize: 'cover',
-            backgroundPosition: '70% 20%',
-            opacity: 0.32,
-          }}
-          aria-hidden
-        />
-        <div
-          className="absolute inset-0 z-0 sm:hidden"
-          style={{
-            background:
-              'linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 60%, var(--bg) 100%)',
-          }}
-          aria-hidden
-        />
+        {/* Móvil: la foto a la derecha, visible; el degradado solo oscurece la zona del texto */}
+        <div className="hero-mobile-img sm:hidden" style={{ backgroundImage: `url(${HERO_IMG})` }} aria-hidden />
+        <div className="hero-mobile-shade sm:hidden" aria-hidden />
 
         <div className="relative z-10 full-bleed-inner" style={{ isolation: 'isolate' }}>
           <div style={{ maxWidth: '46rem' }}>
@@ -268,7 +222,7 @@ export const Dashboard: React.FC = () => {
           <div>
             <h2 className="text-section">Kronos en números</h2>
             <p className="text-meta mt-1">
-              Pronósticos publicados antes de partidos ya jugados en este periodo.
+              Sugerencias publicadas antes de partidos ya jugados en este periodo.
             </p>
           </div>
           <div className="segmented" role="group" aria-label="Periodo">
@@ -292,48 +246,7 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            icon={<BarChart3 size={24} strokeWidth={2} />}
-            label="Predicciones"
-            value={dashboardStats ? String(dashboardStats.totalPredictions) : '—'}
-            hint={
-              dashboardStats
-                ? `${dashboardStats.evaluatedPredictions} evaluadas · ${dashboardStats.pendingPredictions} pendientes`
-                : 'Sin datos'
-            }
-            tone="info"
-          />
-          <StatCard
-            icon={<CheckCircle2 size={24} strokeWidth={2} />}
-            label="Acertadas"
-            value={dashboardStats ? String(dashboardStats.correctPredictions) : '—'}
-            hint="Acertaron el resultado final"
-            tone="success"
-          />
-          <StatCard
-            icon={<XCircle size={24} strokeWidth={2} />}
-            label="Fallidas"
-            value={dashboardStats ? String(dashboardStats.incorrectPredictions) : '—'}
-            hint="No acertaron el resultado final"
-            tone="danger"
-          />
-          <StatCard
-            icon={<Crosshair size={24} strokeWidth={2} />}
-            label="Porcentaje de acierto"
-            value={dashboardStats ? formatAccuracy(dashboardStats.accuracyPercentage) : '—'}
-            hint={
-              !dashboardStats
-                ? 'Sin datos'
-                : dashboardStats.evaluatedPredictions > 0
-                  ? `Sobre ${dashboardStats.evaluatedPredictions} partidos terminados`
-                  : 'Aún no hay partidos terminados'
-            }
-            tone="pick"
-          />
-        </div>
-
-        {backtest && <BacktestNote backtest={backtest} />}
+        <StatsBoard stats={dashboardStats} />
       </div>
 
       {/* —— Partido destacado —— */}
@@ -377,171 +290,12 @@ export const Dashboard: React.FC = () => {
         )}
       </div>
 
-      {/* —— Características —— */}
-      <div
-        id="metodologia"
-        className="fade-in"
-        style={{
-          borderTop: '1px solid var(--line)',
-          paddingTop: '2rem',
-          paddingBottom: '1.5rem',
-        }}
-      >
-        <div className="feature-row grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-0">
-          {(
-            [
-              {
-                icon: <LineChart size={22} strokeWidth={2} />,
-                title: 'Modelos estadísticos',
-                desc: 'Elo, ratings y análisis de datos.',
-              },
-              {
-                icon: <Brain size={22} strokeWidth={2} />,
-                title: 'Inteligencia artificial',
-                desc: 'Modelos entrenados para evaluar información deportiva.',
-              },
-              {
-                icon: <Globe2 size={22} strokeWidth={2} />,
-                title: 'Cobertura de ligas',
-                desc: 'Principales competiciones europeas disponibles.',
-              },
-              {
-                icon: <Shield size={22} strokeWidth={2} />,
-                title: 'Transparencia',
-                desc: 'Probabilidades claras y metodología explicada.',
-              },
-            ] as const
-          ).map((item) => (
-            <div key={item.title} className="feature-item flex gap-3.5 px-1 lg:px-5">
-              <span
-                className="flex-shrink-0 rounded-full flex items-center justify-center"
-                style={{
-                  width: '2.75rem',
-                  height: '2.75rem',
-                  background: 'var(--surface)',
-                  color: 'var(--text)',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                {item.icon}
-              </span>
-              <div className="min-w-0">
-                <p
-                  className="font-semibold mb-1"
-                  style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}
-                >
-                  {item.title}
-                </p>
-                <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-control-size)', lineHeight: 1.45 }}>
-                  {item.desc}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <MatchModal
         isOpen={!!selectedMatch}
         onClose={closeMatch}
         match={selectedMatch}
       />
     </section>
-  );
-};
-
-const BacktestNote: React.FC<{ backtest: ModelBacktest }> = ({ backtest }) => {
-  const since = formatMonthYear(backtest.from);
-  return (
-    <div
-      className="panel mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-5 py-4"
-    >
-      <p
-        className="text-mono font-bold flex-shrink-0"
-        style={{ fontSize: '1.625rem', color: 'var(--text)', letterSpacing: '-0.02em' }}
-      >
-        {formatPct(backtest.accuracy)}
-      </p>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>
-          Acierto histórico del resultado final
-        </p>
-        <p className="text-meta mt-0.5 measure" style={{ lineHeight: 1.5, fontSize: 'var(--text-control-size)' }}>
-          Probado en {backtest.matches.toLocaleString('es')} partidos
-          {since ? ` jugados desde ${since}` : ''} que el modelo no vio al entrenar
-          {backtest.baselineAccuracy != null
-            ? `. Elegir siempre al equipo local acierta un ${formatPct(backtest.baselineAccuracy)}.`
-            : '.'}
-        </p>
-      </div>
-      <NavLink
-        to="/metodologia"
-        className="link-action focus-ring inline-flex items-center gap-1 flex-shrink-0 min-h-[44px]"
-        style={{ fontSize: 'var(--text-control-size)' }}
-      >
-        Cómo lo medimos
-        <ArrowRight size={14} aria-hidden />
-      </NavLink>
-    </div>
-  );
-};
-
-const StatCard: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  hint: string;
-  tone?: 'info' | 'success' | 'muted' | 'pick' | 'danger';
-}> = ({ icon, label, value, hint, tone = 'info' }) => {
-  // Verde solo para aciertos y rojo para fallos; el resto, neutro.
-  const [iconColor, iconBg] =
-    tone === 'success'
-      ? ['var(--value)', 'var(--value-bg)']
-      : tone === 'danger'
-        ? ['var(--danger)', 'var(--danger-bg)']
-        : tone === 'pick'
-          ? ['var(--pick-text)', 'var(--pick-soft)']
-          : ['var(--text-muted)', 'var(--surface-2)'];
-
-  return (
-    <div
-      className="panel flex items-center gap-4 px-5 py-5"
-      style={{ minHeight: '7.75rem' }}
-    >
-      <span
-        className="flex-shrink-0 w-13 h-13 rounded-full flex items-center justify-center"
-        style={{
-          width: '3.25rem',
-          height: '3.25rem',
-          background: iconBg,
-          color: iconColor,
-        }}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p
-          className="font-semibold mb-1 truncate"
-          style={{ fontSize: 'var(--text-control-size)', color: 'var(--text-muted)' }}
-        >
-          {label}
-        </p>
-        <p
-          className="text-mono font-bold"
-          style={{
-            fontSize: '1.875rem',
-            lineHeight: 1.05,
-            color: 'var(--text)',
-            letterSpacing: '-0.03em',
-          }}
-        >
-          {value}
-        </p>
-        <p className="mt-1.5 truncate" style={{ color: 'var(--text-dim)', fontSize: 'var(--text-meta-size)' }}>
-          {hint}
-        </p>
-      </div>
-    </div>
   );
 };
 

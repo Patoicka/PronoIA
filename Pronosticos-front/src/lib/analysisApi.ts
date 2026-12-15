@@ -38,3 +38,15 @@ export function getMatchAnalysis(matchId: number): Promise<MatchAnalysis> {
   }
   return request;
 }
+
+/**
+ * Solo lectura: el análisis de IA ya guardado en el back, o null si aún no existe.
+ * Nunca genera ni gasta tokens; se usa al abrir el partido para la vista previa.
+ */
+export async function getStoredAnalysis(matchId: number): Promise<MatchAnalysis | null> {
+  const hit = cache.get(matchId);
+  if (hit) return hit;
+  const data = await apiJson<MatchAnalysis | null>(`/api/matches/${matchId}/analysis/stored`);
+  if (data?.source === 'ai') cache.set(matchId, data);
+  return data?.source === 'ai' ? data : null;
+}

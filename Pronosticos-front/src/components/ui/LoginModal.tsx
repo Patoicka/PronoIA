@@ -16,7 +16,7 @@ interface LoginModalProps {
 
 
 const emptyLogin = { correo: '', password: '' };
-// Registro mínimo: el resto del perfil (apellidos, teléfono…) se completa después.
+// Registro mínimo: nombre, correo y contraseña.
 const emptyRegister = {
   nombres: '',
   correo: '',

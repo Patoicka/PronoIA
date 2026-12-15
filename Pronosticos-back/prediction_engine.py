@@ -26,7 +26,7 @@ except (OSError, ValueError):
     _evaluation = {}
     MODEL_VERSION = "unknown"
 EVALUATION: dict = _evaluation
-for _name in ["1x2", "over25"]:
+for _name in ["1x2", "over25", "under35"]:
     _path = f"data/processed/models/model_{_name}.pkl"
     if os.path.exists(_path):
         expected_hash = _evaluation.get("model_files", {}).get(_name)
@@ -265,7 +265,7 @@ def predict_markets(features: np.ndarray) -> dict:
             "away": round(float(probs_1x2[2]) * 100, 2),
         }
     }
-    for mkt in ["over25"]:
+    for mkt in ["over25", "under35"]:
         if mkt in models_dict:
             p = models_dict[mkt].predict_proba(features)[0]
             markets[mkt] = round(float(p[1]) * 100, 2)

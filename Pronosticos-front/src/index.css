@@ -795,10 +795,137 @@ select:disabled {
     }
   }
 
-  @media (min-width: 1024px) {
-    .feature-row .feature-item:not(:first-child) {
-      border-left: 1px solid var(--line);
+  /* Hero en móvil: foto visible a la derecha, texto legible a la izquierda */
+  .hero-mobile-img {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-size: cover;
+    background-position: 72% 18%;
+    opacity: 0.85;
+  }
+  .hero-mobile-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, color-mix(in srgb, var(--bg) 25%, transparent) 100%),
+      linear-gradient(180deg, transparent 55%, var(--bg) 100%);
+  }
+
+  /* Inicio: Kronos en números en un solo panel */
+  .stats-board {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem 2rem;
+    padding: 1.25rem 1.5rem;
+  }
+  .stats-board__ring {
+    position: relative;
+    width: 8.5rem;
+    height: 8.5rem;
+  }
+  .stats-board__ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .stats-board__track,
+  .stats-board__arc {
+    fill: none;
+    stroke-width: 10;
+  }
+  .stats-board__track { stroke: var(--track); }
+  .stats-board__arc--ko { stroke: var(--danger); opacity: 0.75; }
+  .stats-board__arc--ok {
+    stroke: var(--value);
+    stroke-linecap: butt;
+    transition: stroke-dasharray 0.5s ease;
+  }
+  .stats-board__center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .stats-board__pct {
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -0.03em;
+  }
+  .stats-board__caption {
+    margin-top: 0.25rem;
+    font-size: var(--text-label-size);
+    color: var(--text-muted);
+  }
+  .stats-board__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+  }
+  .stats-board__figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .stats-board__figure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .stats-board__figure dt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: var(--text-meta-size);
+    font-weight: 600;
+  }
+  .stats-board__figure dd {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .stats-board__figure dd.stats-board__note {
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: var(--text-meta-size);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .stats-board__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    flex: none;
+  }
+  .stats-board__foot {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: var(--text-meta-size);
+  }
+  @media (max-width: 639px) {
+    .stats-board {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      padding: 1.25rem 1rem;
     }
+    .stats-board__body { width: 100%; }
+    .stats-board__figures { gap: 0.5rem; text-align: center; }
+    .stats-board__figure { align-items: center; }
+    .stats-board__figure dd { font-size: 1.5rem; }
+    .stats-board__foot { text-align: center; }
   }
 
   .empty-state {
@@ -943,70 +1070,42 @@ select:disabled {
     gap: 0.75rem 1rem;
   }
 
-  /* Resultados: misma retícula que Predicciones (hora · equipos · pronóstico · resultado) */
-  .results-row-grid {
-    display: grid;
-    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  /* Resultados: misma retícula que Predicciones (hora · equipos · sugerencia · cuota · resultado) */
+  .result-row-grid {
+    grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 13rem) 4rem 8rem;
     column-gap: 0.75rem;
-    row-gap: 0.625rem;
   }
-  .results-row + .results-row {
-    border-top: 1px solid var(--line);
+  @media (min-width: 900px) {
+    .result-row-grid {
+      grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 16rem) 4.5rem 8.5rem;
+      column-gap: 1rem;
+    }
   }
-  .results-col {
-    display: none;
-  }
-  .results-teams {
-    grid-column: 2 / -1;
-  }
-  .results-pick {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.375rem;
-  }
-  .results-pick__label {
-    color: var(--text-dim);
-    font-size: var(--text-meta-size);
-  }
-  .results-pick > * {
+  .result-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: var(--text-label-size);
+    font-weight: 600;
     white-space: nowrap;
   }
-  /* Muy estrecho: pronóstico y resultado en líneas separadas para no partir el texto */
-  @media (max-width: 399px) {
-    .results-pick,
-    .results-outcome {
-      grid-column: 2 / -1;
-    }
-    .results-outcome {
-      display: flex;
-      justify-content: flex-start;
-    }
+  .result-chip.is-won {
+    color: var(--value);
+    background: var(--value-bg);
+    border-color: var(--value-border);
   }
-  .results-outcome {
-    grid-column: 3;
+  .result-chip.is-lost {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
   }
-  @media (min-width: 640px) {
-    .results-row-grid {
-      grid-template-columns: 4rem minmax(0, 1fr) 9rem 7rem;
-      column-gap: 1.5rem;
-    }
-    .results-col {
-      display: flex;
-    }
-    .results-teams,
-    .results-pick,
-    .results-outcome {
-      grid-column: auto;
-    }
-    .results-pick__label {
-      display: none;
-    }
-    .results-outcome {
-      display: flex;
-      justify-content: center;
-    }
+  .result-chip.is-pending {
+    color: var(--text-muted);
+    background: var(--surface-2);
   }
 
   /* Muestra de la celda del pronóstico en la leyenda */
@@ -1395,6 +1494,261 @@ select:disabled {
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Resultado final: barra única 1·X·2 con leyenda alineada a cada extremo */
+  .outcome-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .outcome-strip__legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .outcome-strip__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .outcome-strip__item:nth-child(2) { align-items: center; text-align: center; }
+  .outcome-strip__item:nth-child(3) { align-items: flex-end; text-align: right; }
+  .outcome-strip__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-meta-size);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .outcome-strip__nums {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .outcome-strip__pct {
+    font-size: var(--md-cell-pct);
+    font-weight: 700;
+    color: var(--text);
+  }
+  .outcome-strip__item.is-top .outcome-strip__label,
+  .outcome-strip__item.is-top .outcome-strip__pct {
+    color: var(--pick-text);
+  }
+  .outcome-strip__bar {
+    display: flex;
+    gap: 3px;
+    height: 0.5rem;
+  }
+  .outcome-strip__bar > span {
+    flex-basis: 0;
+    border-radius: 999px;
+    background: var(--track);
+  }
+  .outcome-strip__bar > span.is-top {
+    background: var(--pick);
+  }
+
+  /* Análisis: vista previa con degradado y botón «Leer más» centrado */
+  .analysis-preview {
+    position: relative;
+    padding: 0.875rem 1rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+  }
+  .analysis-preview__text {
+    font-size: var(--text-read-size);
+    line-height: 1.6;
+    text-wrap: pretty;
+    white-space: pre-line;
+  }
+  .analysis-preview.is-clamped .analysis-preview__text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+  .analysis-preview__action {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+  .analysis-preview.has-more .analysis-preview__action {
+    position: relative;
+    margin-top: -2.25rem;
+    padding-top: 2.25rem;
+    background: linear-gradient(to bottom, transparent, var(--surface-2) 70%);
+  }
+  /* Desplegado: «Mostrar menos» queda fijo al pie mientras el análisis está a la vista */
+  .analysis-preview.is-expanded .analysis-preview__action {
+    position: sticky;
+    bottom: 0;
+    margin-top: 0.25rem;
+    padding: 1.5rem 0 0.25rem;
+    background: linear-gradient(to bottom, transparent, var(--surface-2) 55%);
+  }
+  .analysis-preview__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    border: 1px solid var(--control-border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-meta-size);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .analysis-preview__btn:hover {
+    border-color: var(--pick-text);
+  }
+  .analysis-preview__btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .analysis-preview__btn svg {
+    transition: transform 0.2s ease;
+  }
+
+  /* Opciones: tabla de mercados (modelo frente a la cuota) */
+  .market-group {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .market-group__head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--surface-band);
+    border-bottom: 1px solid var(--line);
+  }
+  .market-group__cols {
+    display: grid;
+    grid-template-columns: 4rem 3.25rem;
+    gap: 0.75rem;
+    margin-left: auto;
+    text-align: right;
+    color: var(--text-dim);
+  }
+  .market-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 12rem) 4rem 3.25rem;
+    grid-template-areas: 'label bar pct odd';
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    padding: 0.625rem 1rem;
+  }
+  .market-row + .market-row {
+    border-top: 1px solid var(--line);
+  }
+  .market-row__label {
+    grid-area: label;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+  .market-row__name {
+    color: var(--text);
+    font-size: var(--text-control-size);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .market-row__sub {
+    color: var(--text-dim);
+    font-size: var(--text-meta-size);
+  }
+  .market-row__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.25rem;
+  }
+  .market-row__bar {
+    grid-area: bar;
+    position: relative;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--track);
+  }
+  .market-row__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--text-dim);
+  }
+  .market-row__fill.is-top {
+    background: var(--pick);
+  }
+  .market-row__mark {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--text);
+  }
+  .market-row__pct {
+    grid-area: pct;
+    text-align: right;
+    font-weight: 600;
+    color: var(--text);
+    font-size: var(--text-control-size);
+  }
+  .market-row__pct.is-top {
+    color: var(--pick-text);
+  }
+  .market-row__odd {
+    grid-area: odd;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: var(--text-control-size);
+  }
+  .market-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--text-label-size);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .market-chip--pick {
+    color: var(--pick-text);
+    background: var(--pick-soft);
+    border-color: var(--pick);
+  }
+  .market-chip--value {
+    color: var(--value);
+    background: var(--value-bg);
+    border-color: var(--value-border);
+  }
+  @media (max-width: 639px) {
+    .market-row {
+      grid-template-columns: minmax(0, 1fr) 3.75rem 3rem;
+      grid-template-areas:
+        'label pct odd'
+        'bar bar bar';
+      padding: 0.625rem 0.875rem;
+    }
+    .market-group__head {
+      padding: 0.5rem 0.875rem;
+    }
+    .market-group__cols {
+      grid-template-columns: 3.75rem 3rem;
+    }
+  }
+
   @media (min-width: 768px) {
     .match-dialog-body {
       padding: 1.5rem 2rem 1.75rem;
@@ -1417,6 +1771,7 @@ select:disabled {
     }
     .match-dialog-body {
       padding: 1rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+      max-height: none;
     }
   }
 
@@ -1459,6 +1814,172 @@ select:disabled {
       padding: 0 1rem;
     }
   }
+
+  /* Lista móvil: sugerencia bajo los equipos en lugar de 1·X·2 */
+  .match-pick-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--pick-soft);
+    border: 1px solid color-mix(in srgb, var(--pick) 35%, transparent);
+  }
+  .match-pick-strip.is-muted {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--text-dim);
+    font-size: var(--text-meta-size);
+  }
+  .match-pick-strip__eyebrow {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--text-label-size);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .match-pick-strip__text {
+    display: block;
+    color: var(--text);
+    font-size: var(--text-control-size);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .match-pick-strip__odd {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: var(--text-meta-size);
+  }
+  .match-pick-strip__pct {
+    flex: none;
+    color: var(--pick-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  /* Menús de la barra: flotan sobre la página, nunca la empujan */
+  .nav-popover {
+    position: absolute;
+    z-index: 50;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-modal);
+    animation-duration: 0.15s;
+  }
+  .nav-popover--account {
+    right: 0;
+    top: calc(100% + 0.5rem);
+    width: min(16rem, calc(100vw - 2rem));
+    overflow: hidden;
+  }
+  .nav-popover__who {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-popover__item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 1rem;
+    color: var(--text);
+    font-size: var(--text-control-size);
+    font-weight: 500;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+  .nav-popover__item:hover { background: var(--hover); }
+  .nav-popover__item:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .nav-popover__item.is-danger { color: var(--danger); }
+  /* Móvil: menú lateral único (perfil arriba, navegación, cerrar sesión abajo) */
+  .nav-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: min(20rem, 84vw);
+    display: flex;
+    flex-direction: column;
+    padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    box-shadow: var(--shadow-modal);
+    animation: drawerIn 0.22s ease-out both;
+  }
+  .nav-drawer__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-drawer__profile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    flex: 1;
+    padding: 0.5rem;
+    border-radius: var(--radius-md);
+  }
+  .nav-drawer__profile:hover { background: var(--hover); }
+  .nav-drawer__profile:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .nav-drawer__avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1rem;
+    flex: none;
+  }
+  .nav-drawer__links {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-top: 0.75rem;
+    overflow-y: auto;
+  }
+  .nav-drawer__bottom {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .nav-drawer__bottom .nav-popover__item {
+    border-radius: var(--radius-md);
+    font-size: var(--text-read-size);
+  }
+  @keyframes drawerIn {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-drawer { animation: none; }
+  }
+  /* Velo bajo el menú lateral: oscurece la página y cierra al tocarla */
+  .nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: var(--overlay);
+  }
+
 
   /* —— Auth modals (Login / Registro) —— */
   .auth-backdrop {

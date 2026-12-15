@@ -46,12 +46,10 @@ def run_etl():
     if df_comp_db['id'].duplicated().any():
         raise ValueError("El catálogo contiene competiciones duplicadas")
     
-    print("2. Cargando Equipos y Valores de Mercado...")
+    print("2. Cargando Equipos...")
     df_clubs = pd.read_csv('data/clubs.csv')
-    df_clubs_db = df_clubs[['club_id', 'name', 'stadium_name', 'total_market_value']].rename(
-        columns={'club_id': 'id', 'total_market_value': 'market_value'}
-    )
-    df_clubs_db['market_value'] = df_clubs_db['market_value'].fillna(0.0)
+    # El entrenamiento solo usa id y nombre; el resto de columnas del CSV se ignora.
+    df_clubs_db = df_clubs[['club_id', 'name']].rename(columns={'club_id': 'id'})
     if df_clubs_db['id'].duplicated().any():
         raise ValueError("El catálogo contiene clubes duplicados")
     known_clubs = set(df_clubs_db['id'])

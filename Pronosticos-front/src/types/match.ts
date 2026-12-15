@@ -21,9 +21,21 @@ export interface MultiMarkets {
   win2: number;
   over15?: number;
   over25: number;
+  under35?: number;
   btts?: number;
   dc1x: number;
   dcx2: number;
+}
+
+export interface Recommendation {
+  market: 'home' | 'draw' | 'away' | 'over25' | 'under35' | 'dc_1x' | 'dc_x2';
+  label: string;
+  probability: number;
+  odd: number;
+  ev: number;
+  category: 'value' | 'high_confidence' | 'medium_confidence' | 'risky';
+  bookmaker: string;
+  primary: boolean;
 }
 
 export interface ExtMarkets {
@@ -117,6 +129,7 @@ export interface Match {
   awayPred?: TeamPrediction;
   playerPreds?: PlayerPrediction[];
   multiMarkets?: MultiMarkets;
+  recommendations?: Recommendation[];
   /** Pronóstico reservado a usuarios con sesión: el back no lo envía. */
   locked?: boolean;
 }
@@ -140,11 +153,13 @@ export interface ApiMatch {
   odds_raw?: Match['oddsRaw'];
   totals_raw?: Match['totalsRaw'];
   btts_raw?: Match['bttsRaw'];
+  recommendations?: Match['recommendations'] | null;
   locked?: boolean;
   markets?: {
     '1x2'?: { home: number; draw: number; away: number };
     over15?: number;
     over25?: number;
+    under35?: number;
     btts?: number;
     dc_1x?: number;
     dc_x2?: number;

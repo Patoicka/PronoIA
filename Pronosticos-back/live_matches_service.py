@@ -1,13 +1,17 @@
 """Consulta fixtures y compone pronósticos publicados con cuotas opcionales."""
 
 import logging
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Response
 from api_client import (DEFAULT_DAYS_AHEAD, LEAGUE_ID_TO_CODE, clamp_days_ahead,
                         fetch_upcoming_matches, get_last_fixtures_fetch_meta,
                         get_total_rounds, normalize_match)
-from odds_client import fetch_sport_odds, get_all_markets_from_odds, SPORT_KEY_MAP
-from published_predictions import get_or_publish
+from odds_client import (fetch_event_alternates, fetch_sport_odds, find_match_odds,
+                         extract_event_alternates, get_all_markets_from_odds, SPORT_KEY_MAP)
+from published_predictions import (get_or_publish, publish_alternate_recommendations,
+                                   publish_recommendations, publish_under35)
+from recommendations import rank_recommendations, select_recommendations
 import prediction_engine as prediction
 
 logger = logging.getLogger(__name__)
@@ -16,7 +20,7 @@ logger = logging.getLogger(__name__)
 FREE_PICKS_PER_LEAGUE = 3
 
 # Campos que revelan el pronóstico; sin sesión se vacían fuera de los gratuitos.
-_LOCKED_FIELDS = ("markets", "ext_markets", "analysis")
+_LOCKED_FIELDS = ("markets", "ext_markets", "analysis", "recommendations")
 
 
 def lock_beyond_free(matches: list[dict], free: int = FREE_PICKS_PER_LEAGUE) -> list[dict]:
@@ -56,6 +60,8 @@ def build_live_matches(
     days_ahead: int = DEFAULT_DAYS_AHEAD,
     include_odds: bool = True,
     unlocked: bool = True,
+    odds_markets: str | None = None,
+    alternate_budget: int = 0,
 ):
     """Próximos partidos desde football-data.org con predicciones AI reales.
 
@@ -87,7 +93,9 @@ def build_live_matches(
 
     # Cuotas opcionales, independientes del pronóstico publicado.
     sport_key = SPORT_KEY_MAP.get(competition_code, "")
-    odds_list = fetch_sport_odds(sport_key) if include_odds and sport_key else []
+    odds_list = fetch_sport_odds(sport_key, odds_markets) if include_odds and sport_key and odds_markets else (
+        fetch_sport_odds(sport_key) if include_odds and sport_key else []
+    )
 
     # 1) Filtrar y preparar datos de cada partido
     prepared: list[dict] = []
@@ -126,15 +134,46 @@ def build_live_matches(
             if not published:
                 continue
 
+        supplemental = published.supplemental_markets
+        if "under35" not in published.markets and supplemental is None and "under35" in prediction.models_dict:
+            try:
+                features = prediction.compute_features(home_name, away_name, match_info["date"])
+                new_markets = prediction.predict_markets(features)
+                if "under35" in new_markets:
+                    supplemental = publish_under35(match_info["match_id"], new_markets["under35"], prediction.MODEL_VERSION)
+            except ValueError:
+                logger.warning("[prediction] Under 3.5 sin estado de equipos: %s", match_info["match_id"])
+        combined_markets = {**published.markets, **(supplemental or {})}
+
         # Cuotas reales (h2h + totals + btts en una sola búsqueda)
         real = get_all_markets_from_odds(competition_code, home_name, away_name, odds_list)
         x12     = real["x12"]
         totals  = real["totals"]   # {over15, under15, over25, ... odd_over25, ...}
         btts_mk = real["btts"]
+        recommendations = published.recommendations
+        if recommendations is None:
+            recommendations = publish_recommendations(
+                match_info["match_id"],
+                select_recommendations(combined_markets, x12, totals),
+            )
+        alternate_recommendations = published.alternate_recommendations
+        if alternate_recommendations is None and alternate_budget > 0 and sport_key:
+            kickoff = datetime.fromisoformat(match_info["date"].replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) < kickoff <= datetime.now(timezone.utc) + timedelta(days=7):
+                odds_game, _ = find_match_odds(home_name, away_name, odds_list)
+                if odds_game and odds_game.get("id"):
+                    alternate_budget -= 1
+                    event = fetch_event_alternates(sport_key, odds_game["id"])
+                    alternate_odds = extract_event_alternates(event, home_name, away_name)
+                    alternate_recommendations = publish_alternate_recommendations(
+                        match_info["match_id"],
+                        select_recommendations(combined_markets, None, {}, alternate_odds),
+                    )
+        all_recommendations = rank_recommendations(recommendations, alternate_recommendations)
 
         prepared.append({
             "match_info": match_info,
-            "markets":    published.markets,
+            "markets":    combined_markets,
             "x12":        x12,
             "totals":     totals,
             "btts_mk":    btts_mk,
@@ -142,6 +181,7 @@ def build_live_matches(
             "published_at": published.published_at.isoformat(),
             "model_version": published.model_version,
             "features_source": published.features_source,
+            "recommendations": all_recommendations or None,
         })
 
     # Construir respuesta final desde las probabilidades publicadas.
@@ -189,6 +229,7 @@ def build_live_matches(
             "features_source": p["features_source"],
             "published_at": p["published_at"],
             "model_version": p["model_version"],
+            "recommendations": p["recommendations"],
             "bookmaker_markets": {"1x2": x12, "totals": totals, "btts": btts_mk},
         })
 

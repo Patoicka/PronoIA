@@ -36,7 +36,7 @@ PREFERRED_BOOKMAKERS = [
     "bet365", "williamhill", "unibet", "betfair_ex_eu", "pinnacle",
 ]
 
-_odds_cache: dict[str, tuple[float, list]] = {}
+_odds_cache: dict[tuple[str, str | None], tuple[float, list]] = {}
 CACHE_TTL = 900  # 15 min
 _MARKET_OPTIONS = ("h2h,totals,btts", "h2h,totals", "h2h")
 # Mercados que The Odds API aceptó por liga: evita repetir la petición rechazada
@@ -68,7 +68,7 @@ def _normalize_pair(odd_a: float, odd_b: float) -> tuple[float, float]:
     return round(ra / t * 100, 2), round(rb / t * 100, 2)
 
 
-def fetch_sport_odds(sport_key: str) -> list[dict]:
+def fetch_sport_odds(sport_key: str, requested_markets: str | None = None) -> list[dict]:
     """
     Descarga cuotas de h2h + totales + btts en UNA sola llamada.
     Con caché de 15 min → no consume requests repetidamente.
@@ -76,13 +76,16 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
     if not ODDS_API_KEY:
         return []
 
-    cached = _odds_cache.get(sport_key)
+    cache_key = (sport_key, requested_markets)
+    cached = _odds_cache.get(cache_key)
     if cached and (time.time() - cached[0]) < CACHE_TTL:
         return cached[1]
 
     # Intentar con todos los mercados, luego degradar si alguno no está disponible
     known = _supported_markets.get(sport_key)
-    options = _MARKET_OPTIONS[_MARKET_OPTIONS.index(known):] if known else _MARKET_OPTIONS
+    options = (requested_markets,) if requested_markets else (
+        _MARKET_OPTIONS[_MARKET_OPTIONS.index(known):] if known else _MARKET_OPTIONS
+    )
     for markets in options:
         try:
             resp = requests.get(
@@ -111,13 +114,61 @@ def fetch_sport_odds(sport_key: str) -> list[dict]:
             used      = resp.headers.get("x-requests-used", "?")
             logger.info("[OddsAPI] %s (markets=%s) — %d partidos · usados: %s · restantes: %s",
                         sport_key, markets, len(data), used, remaining)
-            _odds_cache[sport_key] = (time.time(), data)
-            _supported_markets[sport_key] = markets
+            _odds_cache[cache_key] = (time.time(), data)
+            if requested_markets is None:
+                _supported_markets[sport_key] = markets
             return data
         except Exception as exc:
             logger.warning("[OddsAPI] Error al obtener %s: %s", sport_key, exc)
             return []
     return []
+
+
+def fetch_event_alternates(sport_key: str, event_id: str) -> dict:
+    """Consulta solo un evento: doble oportunidad y líneas alternativas."""
+    if not ODDS_API_KEY or not event_id:
+        return {}
+    try:
+        response = requests.get(
+            f"{ODDS_API_BASE}/sports/{sport_key}/events/{event_id}/odds",
+            params={"apiKey": ODDS_API_KEY, "regions": os.getenv("ODDS_REGION", "eu"),
+                    "markets": "double_chance,alternate_totals", "oddsFormat": "decimal"},
+            timeout=15,
+        )
+        if not response.ok:
+            logger.warning("[OddsAPI] Mercados alternativos no disponibles: status=%s", response.status_code)
+            return {}
+        return response.json()
+    except requests.RequestException as exc:
+        logger.warning("[OddsAPI] Error en mercados alternativos: %s", type(exc).__name__)
+        return {}
+
+
+def extract_event_alternates(game: dict, home_name: str, away_name: str) -> dict:
+    """Extrae precios reales de 1X, X2 y Under 3.5 sin inferirlos de 1X2."""
+    result: dict = {}
+    bookmakers = sorted(game.get("bookmakers", []), key=lambda bm: (
+        PREFERRED_BOOKMAKERS.index(bm.get("key")) if bm.get("key") in PREFERRED_BOOKMAKERS else len(PREFERRED_BOOKMAKERS)
+    ))
+    for bm in bookmakers:
+        title = bm.get("title", bm.get("key", ""))
+        for market in bm.get("markets", []):
+            if market.get("key") == "double_chance":
+                for outcome in market.get("outcomes", []):
+                    sides = {_norm(part) for part in outcome.get("name", "").split(" or ")}
+                    if sides == {_norm(home_name), "draw"} and "dc_1x_odd" not in result:
+                        result["dc_1x_odd"] = outcome.get("price")
+                        result["dc_1x_bookmaker"] = title
+                    elif sides == {_norm(away_name), "draw"} and "dc_x2_odd" not in result:
+                        result["dc_x2_odd"] = outcome.get("price")
+                        result["dc_x2_bookmaker"] = title
+            elif market.get("key") == "alternate_totals":
+                for outcome in market.get("outcomes", []):
+                    if (outcome.get("name") == "Under" and outcome.get("point") == 3.5
+                            and "under35_odd" not in result):
+                        result["under35_odd"] = outcome.get("price")
+                        result["under35_bookmaker"] = title
+    return result
 
 
 def find_match_odds(home_name: str, away_name: str,
@@ -207,7 +258,7 @@ def extract_totals(game: dict) -> dict:
             lines[pt] = {}
         lines[pt][name] = price
 
-    result: dict[str, float] = {}
+    result: dict = {"bookmaker": bm.get("title", bm.get("key", ""))}
     for pt, sides in lines.items():
         over_odd  = sides.get("Over", 0)
         under_odd = sides.get("Under", 0)

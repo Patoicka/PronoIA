@@ -24,7 +24,7 @@ from live_matches_service import build_live_matches
 import auth
 import deepseek_client
 import prediction_engine as prediction
-from prediction_stats import PERIODS, backtest_summary, compute_stats
+from prediction_stats import PERIODS, backtest_summary, compute_stats, pick_results
 
 load_dotenv()
 
@@ -108,64 +108,16 @@ def api_health():
     }
 
 
-@app.get("/api/matches")
-def get_matches(limit: int = 10, db: Session = Depends(get_db)):
-    """Histórico en PostgreSQL (ETL desde CSV). Independiente de la API externa."""
-    matches = (
-        db.query(models.Match)
-        .filter(models.Match.home_score != None)
-        .order_by(models.Match.date.desc())
-        .limit(limit)
-        .all()
-    )
-    result = []
-    for m in matches:
-        home = db.query(models.Team).filter(models.Team.id == m.home_team_id).first()
-        away = db.query(models.Team).filter(models.Team.id == m.away_team_id).first()
-        result.append(
-            {
-                "match_id": m.id,
-                "date": m.date,
-                "home_team": home.name if home else "Desconocido",
-                "away_team": away.name if away else "Desconocido",
-                "home_score": m.home_score,
-                "away_score": m.away_score,
-            }
-        )
-    return result
-
-
 @app.get("/api/predictions/results")
-def published_results(limit: int = 100, db: Session = Depends(get_db)):
-    """Pronósticos inmutables con el marcador final incorporado después del partido."""
-    limit = max(1, min(limit, 500))
-    rows = (db.query(models.PublishedPrediction)
-            .filter(models.PublishedPrediction.settled_at.isnot(None))
-            .order_by(models.PublishedPrediction.kickoff_at.desc())
-            .limit(limit).all())
-    result = []
-    for row in rows:
-        scores = (row.final_home_score, row.final_away_score)
-        outcome = "home" if scores[0] > scores[1] else "away" if scores[0] < scores[1] else "draw"
-        predicted = max(row.markets["1x2"], key=row.markets["1x2"].get)
-        result.append({
-            "match_id": row.provider_match_id,
-            "competition": row.competition_code,
-            "home_team": row.home_team,
-            "away_team": row.away_team,
-            "kickoff_at": row.kickoff_at,
-            "published_at": row.published_at,
-            "model_version": row.model_version,
-            "markets": row.markets,
-            "home_score": scores[0], "away_score": scores[1],
-            "outcome": outcome, "pick": predicted, "correct": predicted == outcome,
-        })
-    return result
+def published_results(limit: int = 200, db: Session = Depends(get_db)):
+    """Sugerencia principal de cada partido publicada antes del inicio: terminadas
+    (acertada o fallada con el marcador final) y pendientes de jugarse o liquidarse."""
+    return pick_results(db, max(1, min(limit, 500)))
 
 
 @app.get("/api/predictions/stats")
 def prediction_stats(period: str = "30d", db: Session = Depends(get_db)):
-    """Aciertos reales del pronóstico 1X2 publicado antes del partido."""
+    """Aciertos reales de la sugerencia principal publicada antes del partido."""
     if period not in PERIODS:
         raise HTTPException(status_code=400, detail="Periodo inválido")
     return compute_stats(db, period)
@@ -196,6 +148,14 @@ def get_live_matches(response: Response, league_id: int = 140,
     response.headers["Vary"] = "Authorization"
     return build_live_matches(response, league_id, days_ahead, include_odds,
                               unlocked=user is not None)
+
+
+@app.get("/api/matches/{match_id}/analysis/stored")
+def match_analysis_stored(match_id: int, db: Session = Depends(get_db),
+                          user: models.User = Depends(auth.get_current_user)):
+    """Análisis de IA ya guardado (null si aún no existe). No genera ni gasta tokens:
+    el front lo consulta al abrir el partido; generar sigue siendo bajo demanda."""
+    return deepseek_client.get_stored_analysis(match_id, db)
 
 
 @app.get("/api/matches/{match_id}/analysis")

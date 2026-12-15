@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, JSON, UniqueConstraint, Text
+from sqlalchemy import Column, Integer, String, Boolean, Date, DateTime, ForeignKey, JSON, UniqueConstraint, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -9,10 +9,7 @@ class User(Base):
 
     id              = Column(Integer, primary_key=True, index=True)
     nombres         = Column(String(100), nullable=False)
-    apellidos       = Column(String(100), nullable=False)
-    fecha_nacimiento= Column(Date, nullable=True)
     correo          = Column(String(255), unique=True, index=True, nullable=False)
-    telefono        = Column(String(30), nullable=True)
     hashed_password = Column(String(255), nullable=False)
     is_active       = Column(Boolean, default=True)
     created_at      = Column(DateTime(timezone=True), server_default=func.now())
@@ -38,99 +35,24 @@ class Season(Base):
     competition = relationship("Competition", back_populates="seasons")
 
 class Team(Base):
+    """Catálogo de equipos del histórico (lo llena etl.py; el entrenamiento usa id y nombre)."""
     __tablename__ = "teams"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
-    city = Column(String)
-    stadium_name = Column(String)
-    altitude = Column(Float)
-    market_value = Column(Float, default=0.0)
 
-class Manager(Base):
-    __tablename__ = "managers"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String)
-    tactical_style = Column(String)
-
-class Player(Base):
-    __tablename__ = "players"
-    id = Column(Integer, primary_key=True, index=True)
-    team_id = Column(Integer, ForeignKey("teams.id"))
-    name = Column(String, index=True)
-    position = Column(String)
-
-class Referee(Base):
-    __tablename__ = "referees"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String)
-    avg_cards_per_game = Column(Float)
-    strictness_index = Column(Float)
 
 class Match(Base):
+    """Partido del histórico de entrenamiento (lo llena etl.py, lo lee feature_engineering.py)."""
     __tablename__ = "matches"
     id = Column(Integer, primary_key=True, index=True)
     season_id = Column(Integer, ForeignKey("seasons.id"))
     home_team_id = Column(Integer, ForeignKey("teams.id"))
     away_team_id = Column(Integer, ForeignKey("teams.id"))
-    home_manager_id = Column(Integer, ForeignKey("managers.id"), nullable=True)
-    away_manager_id = Column(Integer, ForeignKey("managers.id"), nullable=True)
-    referee_id = Column(Integer, ForeignKey("referees.id"), nullable=True)
     date = Column(Date)
     kickoff_at = Column(DateTime(timezone=False), nullable=True)
-    
-    home_formation = Column(String)
-    away_formation = Column(String)
-    
     home_score = Column(Integer)
     away_score = Column(Integer)
     winner = Column(String)  # 'home', 'away', or 'draw'
-    
-    home_xG = Column(Float)
-    away_xG = Column(Float)
-    home_possession = Column(Float)
-    away_possession = Column(Float)
-    home_corners = Column(Integer)
-    away_corners = Column(Integer)
-    home_fouls = Column(Integer)
-    away_fouls = Column(Integer)
-    home_offsides = Column(Integer)
-    away_offsides = Column(Integer)
-    home_cards = Column(Integer)
-    away_cards = Column(Integer)
-
-class PlayerMatchStat(Base):
-    __tablename__ = "player_match_stats"
-    id = Column(Integer, primary_key=True, index=True)
-    match_id = Column(Integer, ForeignKey("matches.id"))
-    player_id = Column(Integer, ForeignKey("players.id"))
-    team_id = Column(Integer, ForeignKey("teams.id"))
-    
-    minutes_played = Column(Integer)
-    starting_xi = Column(Boolean)
-    
-    goals = Column(Integer, default=0)
-    assists = Column(Integer, default=0)
-    xG = Column(Float, default=0.0)
-    xA = Column(Float, default=0.0)
-    shots_total = Column(Integer, default=0)
-    shots_on_target = Column(Integer, default=0)
-    key_passes = Column(Integer, default=0)
-    
-    saves = Column(Integer, default=0)
-    tackles = Column(Integer, default=0)
-    interceptions = Column(Integer, default=0)
-    fouls_committed = Column(Integer, default=0)
-    cards_yellow = Column(Integer, default=0)
-    cards_red = Column(Integer, default=0)
-
-class Prediction(Base):
-    __tablename__ = "predictions"
-    id = Column(Integer, primary_key=True, index=True)
-    match_id = Column(Integer, ForeignKey("matches.id"))
-    prediction_type = Column(String)
-    probability = Column(Float)
-    ai_confidence = Column(Float)
-    reasoning = Column(String)
 
 
 class PublishedPrediction(Base):
@@ -149,6 +71,13 @@ class PublishedPrediction(Base):
     model_version = Column(String(50), nullable=False)
     features_source = Column(String(30), nullable=False)
     markets = Column(JSON, nullable=False)
+    recommendations = Column(JSON)
+    recommendations_at = Column(DateTime(timezone=True))
+    alternate_recommendations = Column(JSON)
+    alternate_recommendations_at = Column(DateTime(timezone=True))
+    supplemental_markets = Column(JSON)
+    supplemental_published_at = Column(DateTime(timezone=True))
+    supplemental_model_version = Column(String(50))
     analysis = Column(String)
     # Análisis narrativo con IA: se genera una vez por partido bajo demanda y se reutiliza.
     ai_analysis = Column(Text)

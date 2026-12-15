@@ -1,9 +1,10 @@
 import React, { useId, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, Calendar, Lock, Save, LogOut, ChevronLeft, Sun, Moon, Check, AlertCircle } from 'lucide-react';
+import { User, Mail, Lock, Save, ChevronLeft, Sun, Moon, Check, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/useTheme';
 import { apiUrl } from '../lib/api';
+import { initialsOf } from '../lib/initials';
 
 
 export const Profile: React.FC = () => {
@@ -11,12 +12,8 @@ export const Profile: React.FC = () => {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
 
-  const [form, setForm] = useState({
-    nombres: user?.nombres ?? '',
-    apellidos: user?.apellidos ?? '',
-    fecha_nacimiento: user?.fecha_nacimiento ?? '',
-    telefono: user?.telefono ?? '',
-  });
+  // Solo se edita el nombre: el registro ya no pide apellidos, teléfono ni fecha de nacimiento.
+  const [form, setForm] = useState({ nombres: user?.nombres ?? '' });
 
   const [pwForm, setPwForm] = useState({ current: '', nueva: '', confirmar: '' });
   const [saving, setSaving] = useState(false);
@@ -50,7 +47,7 @@ export const Profile: React.FC = () => {
       const res = await fetch(apiUrl('/api/auth/me'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ nombres: form.nombres }),
       });
       if (res.status === 401) return expireSession();
       const data = await res.json();
@@ -96,7 +93,7 @@ export const Profile: React.FC = () => {
     }
   };
 
-  const initials = `${user.nombres[0] ?? ''}${user.apellidos[0] ?? ''}`.toUpperCase();
+  const initials = initialsOf(user.nombres);
 
   return (
     <section className="w-full max-w-5xl mx-auto flex flex-col gap-4 fade-in">
@@ -113,21 +110,10 @@ export const Profile: React.FC = () => {
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-tight truncate" style={{ color: 'var(--text)', fontSize: 'var(--text-read-size)' }}>
-            {user.nombres} {user.apellidos}
+            {user.nombres}
           </p>
           <p className="text-meta truncate">{user.correo}</p>
         </div>
-        <button
-          onClick={() => {
-            logout();
-            navigate('/');
-          }}
-          className="btn-secondary"
-          style={{ color: 'var(--danger)' }}
-          type="button"
-        >
-          <LogOut size={16} aria-hidden /> Cerrar sesión
-        </button>
       </div>
 
       <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
@@ -162,18 +148,11 @@ export const Profile: React.FC = () => {
           <form onSubmit={saveProfile} className="stack-dense">
             <ProfileField
               icon={<User size={15} />}
-              label="Nombres"
+              label="Nombre"
               type="text"
               value={form.nombres}
               onChange={set('nombres')}
               required
-            />
-            <ProfileField
-              icon={<User size={15} />}
-              label="Apellidos (opcional)"
-              type="text"
-              value={form.apellidos}
-              onChange={set('apellidos')}
             />
             <ProfileField
               icon={<Mail size={15} />}
@@ -183,22 +162,6 @@ export const Profile: React.FC = () => {
               onChange={() => {}}
               disabled
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <ProfileField
-                icon={<Phone size={15} />}
-                label="Teléfono"
-                type="tel"
-                value={form.telefono}
-                onChange={set('telefono')}
-              />
-              <ProfileField
-                icon={<Calendar size={15} />}
-                label="Nacimiento"
-                type="date"
-                value={form.fecha_nacimiento}
-                onChange={set('fecha_nacimiento')}
-              />
-            </div>
 
             {msg && <FormMessage type={msg.type} text={msg.text} />}
 

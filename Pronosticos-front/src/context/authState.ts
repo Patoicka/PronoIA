@@ -3,10 +3,7 @@ import { createContext } from 'react';
 export interface AuthUser {
   id: number;
   nombres: string;
-  apellidos: string;
   correo: string;
-  telefono?: string | null;
-  fecha_nacimiento?: string | null;
 }
 
 /** Aviso breve de la cuenta (registro correcto, sesión caducada…). */

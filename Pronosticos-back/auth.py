@@ -1,5 +1,5 @@
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -17,7 +17,7 @@ load_dotenv()
 
 MIN_PASSWORD_LENGTH = 8
 # Cambiarla al modificar las Políticas del front (src/data/policies.ts).
-POLICY_VERSION = "2026-12-12"
+POLICY_VERSION = "2026-12-14"
 
 _secret = os.getenv("SECRET_KEY", "").strip()
 if not _secret:
@@ -42,9 +42,6 @@ class RegisterRequest(BaseModel):
     password: str
     # Aceptación de las Políticas, que incluyen la mayoría de edad (18+).
     acepta_politicas: bool = False
-    apellidos: str = ""
-    fecha_nacimiento: Optional[date] = None
-    telefono: Optional[str] = None
 
 class LoginRequest(BaseModel):
     correo: EmailStr
@@ -52,9 +49,6 @@ class LoginRequest(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     nombres: str
-    apellidos: str = ""
-    fecha_nacimiento: Optional[date] = None
-    telefono: Optional[str] = None
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
@@ -101,10 +95,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
 
     user = models.User(
         nombres          = body.nombres.strip(),
-        apellidos        = body.apellidos.strip(),
-        fecha_nacimiento = body.fecha_nacimiento,
         correo           = body.correo.lower(),
-        telefono         = body.telefono,
         hashed_password  = _hash(body.password),
         politicas_version      = POLICY_VERSION,
         politicas_aceptadas_at = datetime.now(timezone.utc),
@@ -178,10 +169,9 @@ def update_me(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(_get_current_user),
 ):
-    current_user.nombres          = body.nombres.strip()
-    current_user.apellidos        = body.apellidos.strip()
-    current_user.fecha_nacimiento = body.fecha_nacimiento
-    current_user.telefono         = body.telefono
+    if not body.nombres.strip():
+        raise HTTPException(status_code=400, detail="Escribe tu nombre")
+    current_user.nombres = body.nombres.strip()
     db.commit()
     db.refresh(current_user)
     return _user_dict(current_user)
@@ -205,8 +195,5 @@ def _user_dict(user: models.User) -> dict:
     return {
         "id":               user.id,
         "nombres":          user.nombres,
-        "apellidos":        user.apellidos,
         "correo":           user.correo,
-        "telefono":         user.telefono,
-        "fecha_nacimiento": str(user.fecha_nacimiento) if user.fecha_nacimiento else None,
     }

@@ -62,7 +62,7 @@ class OptionalUserTests(_SqliteCase):
         from models import User
 
         with self.Session() as db:
-            user = User(nombres="Ana", apellidos="", correo="ana@example.com", hashed_password="x")
+            user = User(nombres="Ana", correo="ana@example.com", hashed_password="x")
             db.add(user)
             db.commit()
             token = auth._create_token({"sub": str(user.id)})
@@ -91,6 +91,21 @@ class OptionalUserTests(_SqliteCase):
             user = db.query(User).filter_by(correo="con.politicas@example.com").one()
             self.assertEqual(user.politicas_version, auth.POLICY_VERSION)
             self.assertIsNotNone(user.politicas_aceptadas_at)
+
+
+    def test_profile_update_changes_name_and_rejects_blank(self):
+        from fastapi import HTTPException
+        import auth
+        from models import User
+
+        with self.Session() as db:
+            user = User(nombres="Ana", correo="perfil@example.com", hashed_password="x")
+            db.add(user)
+            db.commit()
+            data = auth.update_me(auth.UpdateProfileRequest(nombres="  Ana María "), db, user)
+            self.assertEqual(data, {"id": user.id, "nombres": "Ana María", "correo": "perfil@example.com"})
+            with self.assertRaises(HTTPException):
+                auth.update_me(auth.UpdateProfileRequest(nombres="   "), db, user)
 
 
 class AiAnalysisTests(_SqliteCase):
@@ -171,6 +186,20 @@ class AiAnalysisTests(_SqliteCase):
         result = self._get(5006, reply=None)
         self.assertEqual((result["source"], result["reason"]), ("rules", "unavailable"))
         self.assertEqual(self._get(5006)["source"], "ai")  # se reintenta: no se guardó el fallo
+
+    def test_stored_lookup_never_generates(self):
+        self._publish(5008)
+        with self.Session() as db:
+            self.assertIsNone(self.ds.get_stored_analysis(5008, db))
+            self.assertIsNone(self.ds.get_stored_analysis(999999, db))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.ds._user_usage, {})
+
+        self._get(5008)  # genera y guarda
+        with self.Session() as db:
+            stored = self.ds.get_stored_analysis(5008, db)
+        self.assertEqual((stored["source"], stored["text"]), ("ai", "Texto IA"))
+        self.assertEqual(len(self.calls), 1)
 
     def test_no_key_disables_generation(self):
         self.ds.DEEPSEEK_API_KEY = ""

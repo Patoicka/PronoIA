@@ -16,9 +16,24 @@ from published_predictions import settle
 logger = logging.getLogger(__name__)
 
 
-def sync_finished() -> dict:
+def fetch_finished_matches(codes: tuple[str, ...]) -> dict[str, list[dict]]:
+    """Descarga finales una vez por liga para compartirlos con otros trabajos."""
     token = os.getenv("FOOTBALL_DATA_TOKEN", "")
     if not token:
+        raise RuntimeError("FOOTBALL_DATA_TOKEN no configurado")
+    result = {}
+    for code in codes:
+        response = requests.get(
+            f"{FOOTBALL_DATA_BASE}/competitions/{code}/matches",
+            headers={"X-Auth-Token": token}, params={"status": "FINISHED"}, timeout=20,
+        )
+        response.raise_for_status()
+        result[code] = response.json().get("matches", [])
+    return result
+
+
+def sync_finished(finished_by_competition: dict[str, list[dict]] | None = None) -> dict:
+    if finished_by_competition is None and not os.getenv("FOOTBALL_DATA_TOKEN", ""):
         raise RuntimeError("FOOTBALL_DATA_TOKEN no configurado")
     with SessionLocal() as db:
         pending = db.query(PublishedPrediction.provider_match_id, PublishedPrediction.competition_code).filter(
@@ -30,12 +45,9 @@ def sync_finished() -> dict:
         by_competition.setdefault(code, set()).add(match_id)
     for code, pending_ids in by_competition.items():
         try:
-            response = requests.get(
-                f"{FOOTBALL_DATA_BASE}/competitions/{code}/matches",
-                headers={"X-Auth-Token": token}, params={"status": "FINISHED"}, timeout=20,
-            )
-            response.raise_for_status()
-            for match in response.json().get("matches", []):
+            matches = (finished_by_competition[code] if finished_by_competition is not None
+                       else fetch_finished_matches((code,))[code])
+            for match in matches:
                 match_id = match.get("id")
                 if match_id not in pending_ids:
                     continue

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { getModelBacktest, type ModelBacktest } from '../lib/modelBacktest';
 import {
   Database,
   Cog,
@@ -64,7 +65,23 @@ const DEMO = [
   { key: '2', label: 'Visita', team: 'Chelsea FC', value: 25, active: false },
 ] as const;
 
+const pctEs = (n: number) => `${n.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+function monthYear(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+}
+
 export const Methodology: React.FC = () => {
+  // Cifra real del backtest (antes en Inicio): acompaña a «Evaluación del modelo».
+  const [backtest, setBacktest] = useState<ModelBacktest | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    getModelBacktest(controller.signal).then(setBacktest).catch(() => setBacktest(null));
+    return () => controller.abort();
+  }, []);
+
   return (
     <section className="methodology fade-in">
       {/* —— 1. Encabezado —— */}
@@ -191,6 +208,16 @@ export const Methodology: React.FC = () => {
                 </span>
                 <h3 className="methodology-transparency__title">{item.title}</h3>
                 <p className="methodology-transparency__desc">{item.desc}</p>
+                {item.title === 'Evaluación del modelo' && backtest && (
+                  <p className="methodology-transparency__desc mt-2">
+                    <strong className="text-mono" style={{ color: 'var(--text)' }}>{pctEs(backtest.accuracy)}</strong> de acierto
+                    del resultado final en {backtest.matches.toLocaleString('es')} partidos
+                    {monthYear(backtest.from) ? ` jugados desde ${monthYear(backtest.from)}` : ''}
+                    {backtest.baselineAccuracy != null
+                      ? `; elegir siempre al local acierta un ${pctEs(backtest.baselineAccuracy)}.`
+                      : '.'}
+                  </p>
+                )}
               </article>
             );
           })}
