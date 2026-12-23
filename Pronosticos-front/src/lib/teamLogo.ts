@@ -1,3 +1,5 @@
+import teamCrests from '../data/teamCrests.json';
+
 export const teamLogos: Record<string, string> = {
   'Real Madrid': 'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg',
   'Barcelona': 'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg',
@@ -25,6 +27,10 @@ export const teamLogos: Record<string, string> = {
   'Lyon': 'https://upload.wikimedia.org/wikipedia/en/c/c6/Olympique_Lyonnais.svg',
   'Lens': 'https://upload.wikimedia.org/wikipedia/en/c/cc/RC_Lens_logo.svg',
 };
+
+/** Escudo por el nombre oficial del proveedor; sin él, TeamCrest muestra las iniciales. */
+export const getTeamCrest = (teamName: string): string | undefined =>
+  (teamCrests as Record<string, string>)[teamName];
 
 export const getTeamLogo = (teamName: string) => {
   return teamLogos[teamName] || 'https://upload.wikimedia.org/wikipedia/commons/e/e4/Globe.svg'; // Placeholder genérico

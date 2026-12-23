@@ -6,7 +6,7 @@ import { currentTime } from '../lib/demo';
 import { PageLoader } from '../components/ui/PageLoader';
 import { TeamCrest } from '../components/ui/TeamCrest';
 import { StatsBoard } from '../components/ui/StatsBoard';
-import { getTeamLogo } from '../lib/teamLogo';
+import { getTeamCrest } from '../lib/teamLogo';
 import { getDashboardStats, type DashboardStats } from '../lib/dashboardStats';
 import { recommendationLabel, recommendationText } from '../lib/recommendations';
 import type { Recommendation } from '../types/match';
@@ -64,7 +64,7 @@ function groupByDay(rows: PickResult[], newestFirst: boolean) {
 /** Equipo con escudo y, si ya terminó, su marcador; el ganador en negrita. */
 const TeamScore: React.FC<{ name: string; score: number | null; won: boolean }> = ({ name, score, won }) => (
   <div className="flex items-center gap-2.5 min-w-0">
-    <TeamCrest src={getTeamLogo(name)} name={name} size={26} rounded="lg" />
+    <TeamCrest src={getTeamCrest(name)} name={name} size={26} rounded="lg" />
     <span
       className="min-w-0 flex-1 line-clamp-2 break-words"
       style={{ color: 'var(--text)', fontSize: 'var(--text-control-size)', lineHeight: 1.35, fontWeight: won ? 600 : 500 }}
