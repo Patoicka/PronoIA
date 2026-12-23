@@ -48,6 +48,16 @@ consulta [`PLAN-RESULTADOS.md`](PLAN-RESULTADOS.md).
 El esquema PostgreSQL se versiona en `Pronosticos-back/migrations/`; respalda la
 base antes de aplicar revisiones nuevas.
 
+## Demo de portafolio
+
+`npm run build:demo` compila el front con una copia de los datos (`src/demo/`), sin
+API, cuentas ni claves; `npm run dev:demo` la abre en local. Para renovar la copia,
+ejecuta `python export_demo.py` en `Pronosticos-back/` (no gasta créditos de cuotas)
+y sube los cambios de `Pronosticos-front/src/demo/`.
+
+En Vercel, importa el repositorio con **Root Directory** `Pronosticos-front`; el resto
+de la configuración está en `Pronosticos-front/vercel.json`.
+
 ## Comprobaciones
 
 ```powershell

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ArrowRight, Check, Clock, X } from 'lucide-react';
 import { apiJson } from '../lib/api';
+import { currentTime } from '../lib/demo';
 import { PageLoader } from '../components/ui/PageLoader';
 import { TeamCrest } from '../components/ui/TeamCrest';
 import { StatsBoard } from '../components/ui/StatsBoard';
@@ -190,7 +191,7 @@ export function Results() {
       getDashboardStats('all', controller.signal),
     ])
       .then(([rows, stats]) => {
-        if (!controller.signal.aborted) setState({ status: 'ready', rows, stats, loadedAt: Date.now() });
+        if (!controller.signal.aborted) setState({ status: 'ready', rows, stats, loadedAt: currentTime() });
       })
       .catch((cause) => {
         if (controller.signal.aborted) return;

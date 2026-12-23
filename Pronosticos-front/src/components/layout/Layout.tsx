@@ -1,6 +1,8 @@
 import React, { useLayoutEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { DemoBanner } from './DemoBanner';
 import { Navbar } from './Navbar';
+import { isDemo } from '../../lib/demo';
 
 export const Layout: React.FC = () => {
   const { pathname } = useLocation();
@@ -12,6 +14,7 @@ export const Layout: React.FC = () => {
 
   return (
     <div id="app" className="h-full w-full overflow-x-hidden overflow-y-auto">
+      {isDemo && <DemoBanner />}
       <Navbar />
       <div className="page-shell">
         <Outlet />

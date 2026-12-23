@@ -20,6 +20,10 @@ export function apiUrl(path: string): string {
 }
 
 export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  if (import.meta.env.VITE_DEMO === 'true') {
+    const { demoResponse } = await import('./demoApi');
+    return demoResponse(path) as T;
+  }
   const headers = new Headers(init?.headers);
   if (authToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${authToken}`);
   const response = await fetch(apiUrl(path), { ...init, headers });

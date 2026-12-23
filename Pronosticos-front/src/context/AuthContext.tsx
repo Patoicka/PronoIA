@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AuthContext, type AuthNotice, type AuthPrompt, type AuthUser } from './authState';
 import { apiUrl, setAuthToken } from '../lib/api';
+import { isDemo } from '../lib/demo';
 
 const TOKEN_KEY = 'kronos_token';
 const USER_KEY = 'kronos_user';
@@ -28,6 +29,7 @@ function clearStorage() {
 
 /** Sesión guardada, descartando la que ya venció. */
 function readStoredSession(): { token: string | null; user: AuthUser | null; expired: boolean } {
+  if (isDemo) return { token: null, user: null, expired: false };
   const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return { token: null, user: null, expired: false };
   const exp = tokenExpiry(token);
