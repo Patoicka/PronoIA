@@ -6,6 +6,7 @@ import { useMatchParam } from '../lib/useMatchParam';
 import type { Match } from '../types/match';
 import { getLeagueMatches, peekLeagueMatches } from '../lib/matchesApi';
 import { useAuth } from '../context/useAuth';
+import { currentTime } from '../lib/demo';
 import {
   getDashboardStats,
   type DashboardStats,
@@ -40,7 +41,7 @@ const SPOTLIGHT_WINDOW_DAYS = 7;
  * vacía (parón de ligas), usa los 10 partidos más cercanos.
  */
 function pickSpotlight(matches: Match[]): Match | null {
-  const now = Date.now();
+  const now = currentTime();
   const upcoming = matches
     .filter((m) => m.multiMarkets && m.featuresSource !== 'model_cold_start' && m.sortDate)
     .map((m) => ({ m, t: new Date(m.sortDate!).getTime() }))

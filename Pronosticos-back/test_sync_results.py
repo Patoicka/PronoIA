@@ -1,9 +1,13 @@
 """La descarga compartida evita repetir solicitudes al proveedor."""
 
+import os
 import unittest
 from unittest.mock import Mock, patch
 
-from sync_results import fetch_finished_matches
+# Sin .env (CI) basta una base en memoria: la prueba no consulta datos.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+
+from sync_results import fetch_finished_matches  # noqa: E402
 
 
 class SyncResultsTests(unittest.TestCase):

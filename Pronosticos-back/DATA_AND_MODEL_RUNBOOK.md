@@ -76,6 +76,13 @@ para los próximos. Comparte las descargas `FINISHED` entre liquidación y estad
 para consultar cada liga una sola vez por ciclo. Programa aparte `prefetch_predictions.py`
 varias veces al día, antes de los inicios; necesita modelos y estado fresco.
 
+En Windows, `register_scheduled_task.ps1` crea la tarea «Kronos - Actualizar
+resultados», que ejecuta `scheduled_update.py` cada hora con la sesión iniciada:
+arranca Docker si la base no responde, corre `run_results_cycle.py` y después
+`prefetch_predictions.py`. El registro queda en `data/logs/scheduled_update.log`.
+La tarea «Kronos - Capturar cuotas» ejecuta
+`scheduled_update.py --odds` martes y viernes a las 12:30, sin reintentos.
+
 `prefetch_recommendations.py` captura una vez las cuotas de 1X2 y goles y,
 para hasta dos eventos próximos por liga, consulta líneas alternativas y doble
 oportunidad. Publica opciones solo con cuota decimal de al menos 1.30. Marca

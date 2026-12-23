@@ -10,6 +10,7 @@ import { Profile } from './pages/Profile';
 import { Results } from './pages/Results';
 import { NotFound } from './pages/NotFound';
 import { Policies } from './pages/Policies';
+import { isDemo } from './lib/demo';
 
 function App() {
   return (
@@ -23,7 +24,7 @@ function App() {
               <Route path="results" element={<Results />} />
               <Route path="metodologia" element={<Methodology />} />
               <Route path="leagues" element={<Leagues />} />
-              <Route path="profile" element={<Profile />} />
+              {!isDemo && <Route path="profile" element={<Profile />} />}
               <Route path="politicas" element={<Policies />} />
               <Route path="*" element={<NotFound />} />
             </Route>

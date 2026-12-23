@@ -5,6 +5,7 @@ import { LoginModal } from '../ui/LoginModal';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { useAuth } from '../../context/useAuth';
 import { initialsOf } from '../../lib/initials';
+import { isDemo } from '../../lib/demo';
 
 const NAV_LINKS: {
   to: string;
@@ -190,7 +191,7 @@ export const Navbar: React.FC = () => {
                   </div>
                 )}
               </div>
-            ) : (
+            ) : isDemo ? null : (
               <div className="hidden lg:flex items-center gap-2">
                 <button
                   type="button"
@@ -262,7 +263,7 @@ export const Navbar: React.FC = () => {
                   <button type="button" className="nav-popover__item is-danger" onClick={handleLogout}>
                     <LogOut size={18} aria-hidden /> Cerrar sesión
                   </button>
-                ) : (
+                ) : isDemo ? null : (
                   <div className="flex flex-col gap-2">
                     <button type="button" className="btn-primary w-full" onClick={() => openLogin(true)}>
                       Crear cuenta

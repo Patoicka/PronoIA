@@ -1,3 +1,4 @@
+import { currentTime } from './demo';
 import type { Match } from '../types/match';
 import { humanStageLabel } from './stageLabel';
 
@@ -123,7 +124,7 @@ export function matchesForRound(matches: Match[], round: RoundOption | null): Ma
  */
 export function pickDefaultRound(rounds: RoundOption[], matches: Match[]): string | null {
   if (!rounds.length) return null;
-  const now = Date.now();
+  const now = currentTime();
 
   for (const r of rounds) {
     const items = matchesForRound(matches, r);
